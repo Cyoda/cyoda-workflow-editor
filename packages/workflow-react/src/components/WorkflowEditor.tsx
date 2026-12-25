@@ -33,6 +33,7 @@ import { useEditorStore } from "../state/store.js";
 import { deriveFromDocument } from "../state/derive.js";
 import { isDefinitionLocked, isLayoutEditable, type EditorMode, type Selection } from "../state/types.js";
 import { Canvas } from "./Canvas.js";
+import type { StateOverlays } from "./StateOverlaysContext.js";
 import { resolveConnection, type PendingConnect } from "./resolveConnection.js";
 import { Inspector } from "../inspector/Inspector.js";
 import { InspectorFrame } from "../inspector/InspectorFrame.js";
@@ -83,6 +84,22 @@ export interface WorkflowEditorProps {
   layoutOptions?: LayoutOptions;
   /** Selectively suppress editor chrome for compact embed scenarios. */
   chrome?: ChromeOptions;
+  /**
+   * Runtime facts to show on the diagram, keyed by workflow name and then by
+   * state code: a short label (such as an entity count) and a mark (such as
+   * "the entity is here now"). They never change the workflow definition, work
+   * in every mode, and unlike `document` they are live: pass a new object to
+   * update them. Node sizes, layout, viewport and selection are not affected.
+   * Workflows and states the document does not contain are ignored.
+   */
+  stateOverlays?: StateOverlays;
+  /**
+   * Called whenever the user selects something, by click or by keyboard, and
+   * with `null` when the selection is cleared. Not called on mount. Selecting
+   * the already-selected item again reports it again, so a host can use this to
+   * reopen a panel. The inspector still opens as usual.
+   */
+  onSelectionChange?: (selection: Selection) => void;
   onChange?: (doc: WorkflowEditorDocument) => void;
   onSave?: (doc: WorkflowEditorDocument) => void;
   showSaveButton?: boolean;
@@ -221,6 +238,8 @@ export function WorkflowEditor({
   messages,
   layoutOptions,
   chrome,
+  stateOverlays,
+  onSelectionChange,
   onChange,
   onSave,
   showSaveButton = true,
@@ -322,6 +341,16 @@ export function WorkflowEditor({
   useEffect(() => {
     selectionRef.current = state.selection;
   }, [state.selection]);
+
+  // Report by identity: every user selection creates a new object (so
+  // re-selecting reports again), while edits that leave the selection alone keep
+  // the old one. The ref keeps mount and a new callback from reporting.
+  const reportedSelectionRef = useRef<Selection>(state.selection);
+  useEffect(() => {
+    if (reportedSelectionRef.current === state.selection) return;
+    reportedSelectionRef.current = state.selection;
+    onSelectionChange?.(state.selection);
+  }, [state.selection, onSelectionChange]);
 
   useEffect(() => {
     documentStateRef.current = state.document;
@@ -1026,6 +1055,7 @@ export function WorkflowEditor({
         issues={derived.issues}
         activeWorkflow={state.activeWorkflow}
         selection={state.selection}
+        stateOverlays={stateOverlays}
         layoutOptions={effectiveLayoutOptions}
         savedViewport={savedViewport}
         transitionPositions={transitionPositions}

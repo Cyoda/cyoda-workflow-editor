@@ -1,6 +1,8 @@
 import { memo, useContext, useState, type CSSProperties, type ReactNode } from "react";
 import { Handle, Position, type NodeProps } from "reactflow";
 import { HoverContext } from "./HoverContext.js";
+import { StateOverlaysContext } from "./StateOverlaysContext.js";
+import { useMessages } from "../i18n/context.js";
 import type { StateNode } from "@cyoda/workflow-graph";
 import {
   geometry,
@@ -38,6 +40,42 @@ function StateRoleIcon({ label, color }: { label: string; color: string }): Reac
   return null;
 }
 
+const MARK_COLOR = "#4338CA";
+const MARK_SIZE = 20;
+
+/** Pin on the node's top-left corner, clear of the connection handles. */
+function StateMark({ description, testId }: { description: string; testId: string }): ReactNode {
+  return (
+    <div
+      title={description}
+      data-testid={testId}
+      style={{
+        position: "absolute",
+        top: -MARK_SIZE / 2,
+        left: -MARK_SIZE / 2,
+        width: MARK_SIZE,
+        height: MARK_SIZE,
+        boxSizing: "border-box",
+        borderRadius: "50%",
+        background: MARK_COLOR,
+        border: "2px solid white",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        zIndex: 4,
+      }}
+    >
+      <svg width={10} height={10} viewBox="0 0 10 10" aria-hidden>
+        <path
+          d="M5 0.5a3.2 3.2 0 0 0-3.2 3.2C1.8 6 5 9.5 5 9.5S8.2 6 8.2 3.7A3.2 3.2 0 0 0 5 0.5z"
+          fill="white"
+        />
+        <circle cx={5} cy={3.7} r={1.2} fill={MARK_COLOR} />
+      </svg>
+    </div>
+  );
+}
+
 export interface RfStateNodeData {
   node: StateNode;
   hasError: boolean;
@@ -54,6 +92,13 @@ function RfStateNodeImpl({ data, selected, id }: NodeProps<RfStateNodeData>) {
   const { node, hasError, hasWarning, size } = data;
   const { highlightSet } = useContext(HoverContext);
   const dimmed = highlightSet !== null && !highlightSet.has(id);
+  const messages = useMessages();
+  const overlay = useContext(StateOverlaysContext)?.[node.workflow]?.[node.stateCode];
+  const label = overlay?.label;
+  const labelDescription = overlay?.labelDescription || label;
+  const markDescription = overlay?.marked
+    ? overlay.markedLabel || messages.canvas.markedState
+    : undefined;
   const palette = paletteFor(node);
   const { radius, strokeWidth } = geometry.node;
   const width = size?.width ?? geometry.node.width;
@@ -70,6 +115,16 @@ function RfStateNodeImpl({ data, selected, id }: NodeProps<RfStateNodeData>) {
         : palette.border;
   const borderWidth = selected ? strokeWidth + 1 : strokeWidth;
 
+  // React Flow's focusable wrapper takes its accessible name from this element,
+  // so everything the overlay shows has to be spelled out here.
+  const accessibleName = [
+    category ? `${category} state: ${node.stateCode}` : `state: ${node.stateCode}`,
+    markDescription,
+    label ? labelDescription : undefined,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
   return (
     <div
       style={{
@@ -80,10 +135,14 @@ function RfStateNodeImpl({ data, selected, id }: NodeProps<RfStateNodeData>) {
         fontFamily: typography.fontFamily,
         userSelect: "none",
         opacity: dimmed ? 0.2 : 1,
+        // An outline takes no space, so marking a state never moves anything.
+        ...(markDescription
+          ? { outline: `3px solid ${MARK_COLOR}`, outlineOffset: 2, borderRadius: radius }
+          : null),
         transition: "opacity 0.15s ease",
       }}
       data-testid={`rf-state-${node.stateCode}`}
-      aria-label={category ? `${category} state: ${node.stateCode}` : `state: ${node.stateCode}`}
+      aria-label={accessibleName}
       onMouseEnter={() => setShowAnchors(true)}
       onMouseLeave={() => setShowAnchors(false)}
     >
@@ -153,7 +212,34 @@ function RfStateNodeImpl({ data, selected, id }: NodeProps<RfStateNodeData>) {
         >
           {node.stateCode}
         </div>
+        {label && (
+          <div
+            title={labelDescription}
+            data-testid={`rf-state-${node.stateCode}-label`}
+            style={{
+              flexShrink: 0,
+              maxWidth: "100%",
+              boxSizing: "border-box",
+              padding: "0 6px",
+              borderRadius: 7,
+              background: palette.title,
+              color: "white",
+              fontSize: 11,
+              fontWeight: 600,
+              lineHeight: "14px",
+              fontVariantNumeric: "tabular-nums",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {label}
+          </div>
+        )}
       </div>
+      {markDescription && (
+        <StateMark description={markDescription} testId={`rf-state-${node.stateCode}-mark`} />
+      )}
     </div>
   );
 }
