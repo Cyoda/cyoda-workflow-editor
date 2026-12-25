@@ -217,6 +217,19 @@ function isTypingTarget(target: EventTarget | null): boolean {
   return target.closest('[role="textbox"], .monaco-editor') !== null;
 }
 
+/**
+ * True while a modal dialog is open over the editor. Read from the DOM rather
+ * than from a list of the shell's own modals, so that modals owned by a subtree
+ * (the processor editor), by the host, and any added later are covered without
+ * registering. A dialog that contains the editor does not count: a host may
+ * embed the whole editor in one. Nor does a closed one that stays mounted.
+ */
+function isModalOpen(editor: HTMLElement | null): boolean {
+  return Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"]')).some(
+    (dialog) => !dialog.contains(editor) && !dialog.closest('[hidden], [aria-hidden="true"]'),
+  );
+}
+
 function defaultNewWorkflow(existing: string[], cyodaVersion: CyodaSchemaVersion): Workflow {
   let n = existing.length + 1;
   while (existing.includes(`workflow${n}`)) n++;
@@ -863,11 +876,9 @@ export function WorkflowEditor({
     [pendingAddState, state.activeWorkflow, actions],
   );
 
-  const anyModalOpen = pendingDelete !== null || pendingConnect !== null || pendingAddState !== null || helpOpen;
-
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
-      if (anyModalOpen) return;
+      if (isModalOpen(editorContainerRef.current)) return;
       if (isTypingTarget(e.target)) return;
       const mod = e.ctrlKey || e.metaKey;
       if (mod && (e.key === "z" || e.key === "Z") && !e.shiftKey) {
@@ -911,7 +922,6 @@ export function WorkflowEditor({
       }
     },
     [
-      anyModalOpen,
       readOnly,
       layoutEditable,
       state.undoStack.length,
@@ -929,7 +939,7 @@ export function WorkflowEditor({
 
   const handleDeleteKeyDownCapture = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
-      if (anyModalOpen || readOnly || isTypingTarget(e.target)) return;
+      if (readOnly || isTypingTarget(e.target) || isModalOpen(editorContainerRef.current)) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key !== "Backspace" && e.key !== "Delete") return;
 
@@ -946,12 +956,12 @@ export function WorkflowEditor({
         dispatch({ op: "removeTransition", transitionUuid: selection.transitionUuid });
       }
     },
-    [anyModalOpen, readOnly, state.selection],
+    [readOnly, state.selection],
   );
 
   useEffect(() => {
     const handleDocumentDeleteKeyDown = (event: KeyboardEvent) => {
-      if (anyModalOpen || readOnly || isTypingTarget(event.target)) return;
+      if (readOnly || isTypingTarget(event.target) || isModalOpen(editorContainerRef.current)) return;
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       if (event.key !== "Backspace" && event.key !== "Delete") return;
 
@@ -973,7 +983,7 @@ export function WorkflowEditor({
     return () => {
       document.removeEventListener("keydown", handleDocumentDeleteKeyDown, true);
     };
-  }, [anyModalOpen, readOnly, dispatch]);
+  }, [readOnly, dispatch]);
 
   const pendingConnectState = useMemo(() => {
     if (!pendingConnect) return null;
@@ -1040,9 +1050,9 @@ export function WorkflowEditor({
   );
 
   const handlePaneDoubleClick = useCallback((x: number, y: number) => {
-    if (readOnly || anyModalOpen) return;
+    if (readOnly || isModalOpen(editorContainerRef.current)) return;
     openAddStateModal({ x, y });
-  }, [anyModalOpen, openAddStateModal, readOnly]);
+  }, [openAddStateModal, readOnly]);
 
   const graphPane = (
     <div
@@ -1066,12 +1076,12 @@ export function WorkflowEditor({
         onConnect={handleConnect}
         onReconnect={handleReconnect}
         onNodesDelete={(nodes) => {
-          if (readOnly || anyModalOpen) return;
+          if (readOnly || isModalOpen(editorContainerRef.current)) return;
           const node = nodes[0]?.data?.node;
           if (node) requestDeleteState(node.workflow, node.stateCode);
         }}
         onEdgesDelete={(edges) => {
-          if (readOnly || anyModalOpen) return;
+          if (readOnly || isModalOpen(editorContainerRef.current)) return;
           const edge = edges[0];
           if (edge) dispatch({ op: "removeTransition", transitionUuid: edge.id });
         }}
