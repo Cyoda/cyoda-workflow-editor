@@ -39,6 +39,7 @@ export const defaultMessages = {
     shortcutUndo: "Undo",
     shortcutRedo: "Redo",
     shortcutSave: "Save",
+    shortcutSelect: "Select the focused state or transition",
     shortcutDelete: "Delete the selected state or transition",
     shortcutEscape: "Close the inspector / exit fullscreen",
     tipsTitle: "Tips",
@@ -47,6 +48,9 @@ export const defaultMessages = {
     tipSelect: "Click a state or transition to edit its details in the inspector on the right.",
     tipMove: "Drag a state to reposition it, or use Auto-arrange to lay out the graph automatically.",
     close: "Close",
+  },
+  canvas: {
+    markedState: "Marked",
   },
   loadNotices: {
     heading: "Some content was adjusted while loading this file",
