@@ -2,6 +2,8 @@ name: Renovate
 
 # Self-hosted Renovate. It reads .github/renovate.json and, per that config:
 #   * opens PRs immediately only for security/vulnerability fixes, and
+#   * opens one grouped PR a month for minor/patch dev tool updates and one for
+#     GitHub Actions, on the first run in days 1-7 of the month, and
 #   * lists every other available update on the Dependency Dashboard issue,
 #     opening a PR only when you tick its checkbox (dependencyDashboardApproval).
 # Runs on the existing cyoda-go-release-bot GitHub App token (RELEASE_APP_*),

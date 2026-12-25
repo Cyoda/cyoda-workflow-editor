@@ -15,7 +15,7 @@
 
   "packageRules": [
     {
-      "description": "One PR for minor/patch updates of tools that never reach the published packages. Majors, and everything that affects what we ship (typescript, tsup and runtime dependencies), stay separate.",
+      "description": "One monthly PR, opened without a dashboard tick, for minor/patch updates of tools that never reach the published packages. Majors, and everything that affects what we ship (typescript, tsup and runtime dependencies), stay separate.",
       "matchManagers": ["npm"],
       "matchPackageNames": [
         "@changesets/cli",
@@ -36,15 +36,19 @@
       ],
       "matchUpdateTypes": ["minor", "patch"],
       "groupName": "dev tools (non-major)",
-      "groupSlug": "dev-tools"
+      "groupSlug": "dev-tools",
+      "dependencyDashboardApproval": false,
+      "schedule": ["* * 1-7 * *"]
     },
     {
-      "description": "One PR for minor/patch updates of GitHub Actions. Majors stay separate.",
+      "description": "One monthly PR, opened without a dashboard tick, for minor/patch updates of GitHub Actions. Majors stay separate.",
       "matchManagers": ["github-actions"],
       "matchDepTypes": ["action"],
       "matchUpdateTypes": ["minor", "patch", "digest", "pinDigest"],
       "groupName": "github actions (non-major)",
-      "groupSlug": "github-actions"
+      "groupSlug": "github-actions",
+      "dependencyDashboardApproval": false,
+      "schedule": ["* * 1-7 * *"]
     }
   ],
 
