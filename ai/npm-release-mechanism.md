@@ -487,18 +487,23 @@ dies before it does anything — a recurring, manual-fix "noise generator."
   same `cyoda-go-release-bot` App token (`RELEASE_APP_*`) — no second GitHub App.
   App-authored PRs trigger `validate`/`preflight` like human PRs (same recursion-
   guard reasoning as the Version PR above).
-* Policy: **security only, recommend the rest.** `dependencyDashboardApproval:
-  true` means non-security updates open **no PR** — they are listed on the
-  "Dependency Dashboard" issue and a PR is opened only when you tick its box.
+* Policy: **security at once, routine updates monthly, the rest on request.**
+  `dependencyDashboardApproval: true` means an update opens **no PR** unless a rule
+  below says otherwise — it is listed on the "Dependency Dashboard" issue and a PR
+  is opened only when you tick its box. That issue is Renovate's control panel and
+  stays open permanently.
   `vulnerabilityAlerts` overrides that (`dependencyDashboardApproval: false`,
   `minimumReleaseAge: null`, `prCreation: immediate`) so vulnerability fixes land
   as PRs right away. `osvVulnerabilityAlerts: true` adds OSV-based detection that
   does not depend on the App having GitHub-alert read access.
 * `baseBranchPatterns: ["staging"]` — dependency PRs target `staging`, same as before.
-* `packageRules` put minor/patch updates into two groups, each with one dashboard
-  checkbox and one PR: **dev tools** (tools that never reach the published
+* `packageRules` put minor/patch updates into two groups that open one PR each per
+  month without a tick: **dev tools** (tools that never reach the published
   packages) and **github actions**. Majors, runtime dependencies, `typescript` and
-  `tsup` stay separate, and so do security PRs.
+  `tsup` still need a tick, and security PRs stay separate. The groups' schedule is
+  days 1-7 of the month, so that it always contains one of the weekly Monday runs;
+  Renovate's own `schedule:monthly` preset covers only the early hours of the 1st
+  and would almost never coincide with one.
 * Renovate reads its config from the default branch only, so a change to
   `.github/renovate.json` takes effect once it reaches `main`, not on `staging`.
 * `minimumReleaseAge: "14 days"` mirrors the `minimumReleaseAge: 20160` supply-
