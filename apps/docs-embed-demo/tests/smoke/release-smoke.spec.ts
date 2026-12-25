@@ -411,6 +411,40 @@ test.describe("criterion JSON editor", () => {
   });
 });
 
+test("Delete and Backspace in the processor modal keep the transition behind it (#32)", async ({ page }) => {
+  await page.goto("/criteria");
+  const edges = page.locator('[data-testid^="rf-edge-label-"]');
+  const edge = edges.filter({ hasText: "MATCH_MISMATCH" });
+  await edge.first().dispatchEvent("click");
+  await expect(page.getByTestId("inspector-transition-name")).toBeVisible();
+  const before = await edges.count();
+  await page.getByTestId("inspector-add-processor").click();
+  const modal = page.getByTestId("processor-editor-modal");
+
+  // Typing in real Monaco edits the text only.
+  await modal.getByTestId("inspector-annotations-add").click();
+  const monacoField = modal.getByTestId("annotations-json-editor");
+  await monacoField.locator(".view-lines").click();
+  await page.keyboard.type("x");
+  await expect(monacoField.locator(".view-lines")).toContainText("x");
+  await page.keyboard.press("Backspace");
+  await expect(monacoField.locator(".view-lines")).not.toContainText("x");
+  await expect(edges).toHaveCount(before);
+
+  // A focused button is not a typing target.
+  await modal.getByTestId("processor-modal-cancel").focus();
+  await page.keyboard.press("Delete");
+  await page.keyboard.press("Backspace");
+  await expect(modal).toBeVisible();
+  await expect(edges).toHaveCount(before);
+
+  // Closing the modal hands the shortcut back to the canvas.
+  await modal.getByTestId("processor-modal-cancel").click();
+  await expect(modal).toHaveCount(0);
+  await page.keyboard.press("Delete");
+  await expect(edges).toHaveCount(before - 1);
+});
+
 test.describe('WorkflowEditor mode="inspect" (#42)', () => {
   test("locks the definition but keeps dragging, layout controls and a readable inspector", async ({ page }) => {
     const errors = collectErrors(page);
