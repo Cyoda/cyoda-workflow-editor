@@ -494,7 +494,13 @@ dies before it does anything — a recurring, manual-fix "noise generator."
   `minimumReleaseAge: null`, `prCreation: immediate`) so vulnerability fixes land
   as PRs right away. `osvVulnerabilityAlerts: true` adds OSV-based detection that
   does not depend on the App having GitHub-alert read access.
-* `baseBranches: ["staging"]` — dependency PRs target `staging`, same as before.
+* `baseBranchPatterns: ["staging"]` — dependency PRs target `staging`, same as before.
+* `packageRules` put minor/patch updates into two groups, each with one dashboard
+  checkbox and one PR: **dev tools** (tools that never reach the published
+  packages) and **github actions**. Majors, runtime dependencies, `typescript` and
+  `tsup` stay separate, and so do security PRs.
+* Renovate reads its config from the default branch only, so a change to
+  `.github/renovate.json` takes effect once it reaches `main`, not on `staging`.
 * `minimumReleaseAge: "14 days"` mirrors the `minimumReleaseAge: 20160` supply-
   chain cooldown in `pnpm-workspace.yaml`.
 * Renovate also manages the `github-actions` ecosystem (via `config:recommended`),
