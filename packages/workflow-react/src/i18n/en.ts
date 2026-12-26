@@ -51,6 +51,8 @@ export const defaultMessages = {
   },
   canvas: {
     markedState: "Marked",
+    /** Accessible name of a transition on the canvas. */
+    transitionName: "Transition {name}, from {from} to {to}",
   },
   loadNotices: {
     heading: "Some content was adjusted while loading this file",

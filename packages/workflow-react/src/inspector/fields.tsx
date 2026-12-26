@@ -362,7 +362,7 @@ const inputStyle = {
   padding: "6px 8px",
   fontSize: 13,
   fontFamily: "inherit",
-  color: "inherit",
+  color: colors.textPrimary,
   border: `1px solid ${colors.border}`,
   borderRadius: radii.sm,
   background: "white",

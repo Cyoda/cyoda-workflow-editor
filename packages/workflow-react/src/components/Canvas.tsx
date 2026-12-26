@@ -34,6 +34,7 @@ import { RfTransitionEdge, type RfEdgeData } from "./RfTransitionEdge.js";
 import { HoverContext, computeHighlightSet } from "./HoverContext.js";
 import { StateOverlaysContext, type StateOverlays } from "./StateOverlaysContext.js";
 import { findNonOverlappingCenter, type Rect } from "./newStatePosition.js";
+import { useMessages } from "../i18n/context.js";
 import { orthogonalEdgePath } from "../routing/orthogonal.js";
 import { badgesFor } from "@cyoda/workflow-viewer/theme";
 import type { Selection } from "../state/types.js";
@@ -232,6 +233,14 @@ function distributeLabels(
   return offsets;
 }
 
+/** Fills all placeholders in one pass, so a name containing one is left alone. */
+function transitionAccessibleName(
+  template: string,
+  values: { name: string; from: string; to: string },
+): string {
+  return template.replace(/\{(name|from|to)\}/g, (_, key: keyof typeof values) => values[key]);
+}
+
 function toRfEdges(
   graph: GraphDocument,
   displayPositions: Map<string, NodePosition>,
@@ -241,6 +250,7 @@ function toRfEdges(
   transitionDataMap: Map<string, Transition>,
   transitionPositions: Record<string, { x: number; y: number }> | undefined,
   onTransitionLabelDragEnd: ((edgeId: string, x: number, y: number) => void) | undefined,
+  nameTemplate: string,
 ): Edge<RfEdgeData>[] {
   const stateById = new Map(
     graph.nodes
@@ -699,6 +709,12 @@ function toRfEdges(
         sourceHandle,
         targetHandle,
         type: "transition",
+        // Without this React Flow announces the internal state ids.
+        ariaLabel: transitionAccessibleName(nameTemplate, {
+          name: e.summary.full,
+          from: stateById.get(e.sourceId)?.stateCode ?? "",
+          to: target?.stateCode ?? "",
+        }),
         data: {
           edge: e,
           targetIsTerminal: !!targetIsTerminal,
@@ -1620,6 +1636,7 @@ function CanvasInner({
     return map;
   }, [workflowDocument, graph]);
 
+  const transitionNameTemplate = useMessages().canvas.transitionName;
   const edges = useMemo(
     () =>
       layout
@@ -1632,9 +1649,10 @@ function CanvasInner({
             transitionDataMap,
             transitionPositions,
             onTransitionLabelDragEnd,
+            transitionNameTemplate,
           )
         : [],
-    [graph, layout, displayPositions, activeWorkflow, selection, orientation, transitionDataMap, transitionPositions, onTransitionLabelDragEnd],
+    [graph, layout, displayPositions, activeWorkflow, selection, orientation, transitionDataMap, transitionPositions, onTransitionLabelDragEnd, transitionNameTemplate],
   );
 
   const highlightSet = useMemo(

@@ -627,3 +627,60 @@ test.describe("state overlays and onSelectionChange (#77)", () => {
     });
   }
 });
+
+test("text stays readable and transitions have names inside a dark host app", async ({ page }) => {
+  await page.goto("/criteria");
+  await expect(page.locator(".react-flow__node").first()).toBeVisible();
+  await page.addStyleTag({ content: ":root{color-scheme:dark}" });
+  await page.getByTestId("workflow-editor").evaluate((el) => {
+    el.parentElement!.style.color = "white";
+  });
+
+  /** Text and form controls in the editor with a contrast ratio below 2. */
+  const invisible = () =>
+    page.evaluate(() => {
+      const rgba = (css: string) => css.match(/[\d.]+/g)!.map(Number);
+      const luminance = (css: string) => {
+        const [r, g, b] = rgba(css).map((v) => {
+          const c = v / 255;
+          return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+      };
+      const backdrop = (start: Element) => {
+        for (let el: Element | null = start; el; el = el.parentElement) {
+          const css = getComputedStyle(el).backgroundColor;
+          if ((rgba(css)[3] ?? 1) > 0.5) return css;
+        }
+        return "rgb(255, 255, 255)";
+      };
+      const found: string[] = [];
+      for (const el of document.querySelectorAll<HTMLElement>('[data-testid="workflow-editor"] *')) {
+        if (el.closest("svg, .monaco-editor") || el.getClientRects().length === 0) continue;
+        const hasText = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim());
+        if (!hasText && !el.matches('input:not([type="checkbox"], [type="radio"]), textarea, select')) continue;
+        const a = luminance(getComputedStyle(el).color);
+        const b = luminance(backdrop(el));
+        if ((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) < 2) {
+          found.push(`${el.tagName} ${el.dataset.testid ?? ""} ${el.textContent!.slice(0, 30)}`);
+        }
+      }
+      return found;
+    });
+
+  await page.locator(".react-flow__node").first().click();
+  await expect(page.getByTestId("inspector-state-name")).toBeVisible();
+  expect(await invisible()).toEqual([]);
+
+  // The canvas edge itself, reached by its accessible name.
+  const edge = page.getByRole("button", { name: /^Transition MATCH_MISMATCH, from \w+ to \w+$/ });
+  await expect(edge).toHaveCount(1);
+  await edge.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("inspector-transition-name")).toHaveValue("MATCH_MISMATCH");
+  expect(await invisible()).toEqual([]);
+
+  await page.getByTestId("inspector-add-processor").click();
+  await expect(page.getByTestId("processor-editor-modal")).toBeVisible();
+  expect(await invisible()).toEqual([]);
+});

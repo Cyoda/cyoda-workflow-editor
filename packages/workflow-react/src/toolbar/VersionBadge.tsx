@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { colors, radii } from "../style/tokens.js";
+import { colors, lightSurface, radii } from "../style/tokens.js";
 
 export interface VersionBadgeProps {
   version: string;
@@ -80,6 +80,7 @@ export function VersionBadge({
       ref={dropdownRef}
       data-testid="version-dropdown"
       style={{
+        ...lightSurface,
         position: "fixed",
         top: dropdownPos.top,
         right: dropdownPos.right,

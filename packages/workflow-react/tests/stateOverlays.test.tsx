@@ -215,6 +215,14 @@ describe("onSelectionChange", () => {
     });
   });
 
+  it("names transitions by transition and state, not by internal id", async () => {
+    const { doc, update } = await renderEditor({ mode: "viewer" });
+    const edge = await screen.findByTestId(`rf__edge-${transitionId(doc, "wf")}`);
+    expect(edge.getAttribute("aria-label")).toBe("Transition go, from start to end");
+    update({ messages: { canvas: { transitionName: "Übergang {name}: {from} → {to}" } } });
+    expect(edge.getAttribute("aria-label")).toBe("Übergang go: start → end");
+  });
+
   it("reports the workflow for a pane click, and null once cleared", async () => {
     const onSelectionChange = vi.fn();
     await renderEditor({ mode: "viewer", onSelectionChange });

@@ -29,6 +29,7 @@ import {
   mergeMessages,
   type PartialMessages,
 } from "../i18n/context.js";
+import { lightSurface } from "../style/tokens.js";
 import { useEditorStore } from "../state/store.js";
 import { deriveFromDocument } from "../state/derive.js";
 import { isDefinitionLocked, isLayoutEditable, type EditorMode, type Selection } from "../state/types.js";
@@ -1202,6 +1203,7 @@ export function WorkflowEditor({
             '-apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif',
           outline: "none",
           background: "white",
+          ...lightSurface,
           ...(layout === "fullWidth" ? { width: "100%", minHeight: 0 } : null),
           ...(isFullscreen ? { position: "fixed", inset: 0, zIndex: 9999, height: "100vh", width: "100vw" } : null),
         }}
