@@ -5,11 +5,17 @@ import { colors, fonts, ghostBtnStyle, radii } from "../style/tokens.js";
 import { ModalFrame } from "./DeleteStateModal.js";
 
 export interface HelpModalProps {
+  /** The workflow definition is locked: leave out everything that edits it. */
+  readOnly: boolean;
+  /** States can be moved and auto-arranged. */
+  layoutEditable: boolean;
+  /** The host handles saving. */
+  canSave: boolean;
   onCancel: () => void;
 }
 
 /** Quick-reference legend for node/transition colors, controls and shortcuts. */
-export function HelpModal({ onCancel }: HelpModalProps) {
+export function HelpModal({ readOnly, layoutEditable, canSave, onCancel }: HelpModalProps) {
   const messages = useMessages();
   const h = messages.help;
   const node = themePalette.node;
@@ -51,22 +57,22 @@ export function HelpModal({ onCancel }: HelpModalProps) {
           </Section>
 
           <Section title={h.controlsTitle}>
-            <ShortcutRow keys="A" label={h.shortcutAddState} />
-            <ShortcutRow keys="L" label={h.shortcutAutoLayout} />
-            <ShortcutRow keys="Ctrl/⌘ Z" label={h.shortcutUndo} />
-            <ShortcutRow keys="Ctrl/⌘ ⇧ Z" label={h.shortcutRedo} />
-            <ShortcutRow keys="Ctrl/⌘ S" label={h.shortcutSave} />
+            {!readOnly && <ShortcutRow keys="A" label={h.shortcutAddState} />}
+            {layoutEditable && <ShortcutRow keys="L" label={h.shortcutAutoLayout} />}
+            {!readOnly && <ShortcutRow keys="Ctrl/⌘ Z" label={h.shortcutUndo} />}
+            {!readOnly && <ShortcutRow keys="Ctrl/⌘ ⇧ Z" label={h.shortcutRedo} />}
+            {!readOnly && canSave && <ShortcutRow keys="Ctrl/⌘ S" label={h.shortcutSave} />}
             <ShortcutRow keys="Enter" label={h.shortcutSelect} />
-            <ShortcutRow keys="Delete" label={h.shortcutDelete} />
+            {!readOnly && <ShortcutRow keys="Delete" label={h.shortcutDelete} />}
             <ShortcutRow keys="Esc" label={h.shortcutEscape} />
           </Section>
 
           <Section title={h.tipsTitle}>
             <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: colors.textSecondary, display: "flex", flexDirection: "column", gap: 6 }}>
-              <li>{h.tipDoubleClick}</li>
-              <li>{h.tipConnect}</li>
-              <li>{h.tipSelect}</li>
-              <li>{h.tipMove}</li>
+              {!readOnly && <li>{h.tipDoubleClick}</li>}
+              {!readOnly && <li>{h.tipConnect}</li>}
+              <li>{readOnly ? h.tipSelectReadOnly : h.tipSelect}</li>
+              {layoutEditable && <li>{h.tipMove}</li>}
             </ul>
           </Section>
         </div>

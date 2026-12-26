@@ -1,6 +1,6 @@
 import { chevronImage, shadowColor } from "@cyoda/workflow-viewer/theme";
 import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
-import { colors, radii } from "../style/tokens.js";
+import { colors, radii, lockedInputStyle } from "../style/tokens.js";
 
 type SelectOptionItem<T extends string> = { value: T; label: string };
 type SelectOptionGroup<T extends string> = { groupLabel: string; options: ReadonlyArray<SelectOptionItem<T>> };
@@ -56,7 +56,7 @@ export function TextField({
           onBlur={(e: ChangeEvent<HTMLTextAreaElement>) => {
             if (draft !== value) onCommit(e.target.value);
           }}
-          style={{ ...inputStyle, resize: "vertical", lineHeight: 1.5 }}
+          style={{ ...inputStyle, resize: "vertical", lineHeight: 1.5, ...lockedInputStyle(disabled) }}
         />
       ) : (
         <input
@@ -72,7 +72,7 @@ export function TextField({
           onKeyDown={(e) => {
             if (e.key === "Enter") (e.target as HTMLInputElement).blur();
           }}
-          style={inputStyle}
+          style={{ ...inputStyle, ...lockedInputStyle(disabled) }}
         />
       )}
     </label>

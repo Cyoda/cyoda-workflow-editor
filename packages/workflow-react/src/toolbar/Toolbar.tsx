@@ -2,7 +2,7 @@ import type { ValidationIssue } from "@cyoda/workflow-core";
 import type { ReactNode } from "react";
 import { useMessages } from "../i18n/context.js";
 import type { DerivedState } from "../state/derive.js";
-import { colors, severityTone } from "../style/tokens.js";
+import { colors, severityTone, disabledBtnStyle } from "../style/tokens.js";
 
 export type IssueSeverity = ValidationIssue["severity"];
 
@@ -113,7 +113,7 @@ export function Toolbar({
           type="button"
           onClick={onSave}
           disabled={readOnly || saveDisabled}
-          style={{ ...btnStyle, background: colors.save, color: colors.onSave, borderColor: colors.save }}
+          style={{ ...btnStyle, background: colors.save, color: colors.onSave, borderColor: colors.save, ...disabledBtnStyle(readOnly || saveDisabled) }}
           data-testid="toolbar-save"
         >
           {messages.toolbar.save}

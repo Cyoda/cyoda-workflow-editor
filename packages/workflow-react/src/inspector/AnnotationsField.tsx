@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Annotations } from "@cyoda/workflow-core";
 import { JsonMonacoField } from "./JsonMonacoField.js";
 import { annotationsModelUri, parseAnnotationsJson, sameJson } from "./annotationsJson.js";
-import { colors, radii } from "../style/tokens.js";
+import { colors, radii, disabledBtnStyle } from "../style/tokens.js";
 import { useMessages } from "../i18n/context.js";
 
 const pretty = (v: unknown): string => JSON.stringify(v, null, 2);
@@ -126,7 +126,7 @@ function AnnotationsEditor({
           >
             {messages.inspector.annotationsApply}
           </button>
-          <button type="button" onClick={revert} disabled={!canRevert} style={ghostBtn} data-testid="inspector-annotations-revert">
+          <button type="button" onClick={revert} disabled={!canRevert} style={{ ...ghostBtn, ...disabledBtnStyle(!canRevert) }} data-testid="inspector-annotations-revert">
             {messages.inspector.annotationsRevert}
           </button>
           <button type="button" onClick={onRemove} style={dangerBtn} data-testid="inspector-annotations-remove">

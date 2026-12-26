@@ -13,7 +13,7 @@ import type {
 } from "@cyoda/workflow-core";
 import { NAME_REGEX } from "@cyoda/workflow-core";
 import { useMessages } from "../i18n/context.js";
-import { colors, radii } from "../style/tokens.js";
+import { colors, radii, disabledBtnStyle, lockedInputStyle } from "../style/tokens.js";
 import { CheckboxField, CustomSelectInput, FieldGroup, SelectField, TextField } from "./fields.js";
 import { CriterionSection } from "./CriterionForm.js";
 import {
@@ -362,39 +362,42 @@ export function TransitionForm({
           />
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-          <div style={{ display: "flex", gap: 6 }}>
-            <button type="button" disabled={disabled} onClick={() => reorder(-1)} style={ghostBtn}>
-              {messages.inspector.moveUp}
-            </button>
-            <button type="button" disabled={disabled} onClick={() => reorder(1)} style={ghostBtn}>
-              {messages.inspector.moveDown}
-            </button>
-          </div>
-          <p
-            style={{
-              fontSize: 11,
-              color: colors.textTertiary,
-              margin: 0,
-              lineHeight: 1.4,
-            }}
-            data-testid="transition-order-help"
-          >
-            {messages.inspector.transitionOrderHelp}
-          </p>
-        </div>
+        {!disabled && (
+          <>
+            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              <div style={{ display: "flex", gap: 6 }}>
+                <button type="button" onClick={() => reorder(-1)} style={ghostBtn}>
+                  {messages.inspector.moveUp}
+                </button>
+                <button type="button" onClick={() => reorder(1)} style={ghostBtn}>
+                  {messages.inspector.moveDown}
+                </button>
+              </div>
+              <p
+                style={{
+                  fontSize: 11,
+                  color: colors.textTertiary,
+                  margin: 0,
+                  lineHeight: 1.4,
+                }}
+                data-testid="transition-order-help"
+              >
+                {messages.inspector.transitionOrderHelp}
+              </p>
+            </div>
 
-        <hr style={{ border: "none", borderTop: `1px solid ${colors.divider}`, margin: 0 }} />
+            <hr style={{ border: "none", borderTop: `1px solid ${colors.divider}`, margin: 0 }} />
 
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={removeTransition}
-          style={dangerBtn}
-          data-testid="inspector-transition-delete"
-        >
-          Delete transition
-        </button>
+            <button
+              type="button"
+              onClick={removeTransition}
+              style={dangerBtn}
+              data-testid="inspector-transition-delete"
+            >
+              Delete transition
+            </button>
+          </>
+        )}
 
         <hr style={{ border: "none", borderTop: `1px solid ${colors.divider}`, margin: 0 }} />
 
@@ -481,8 +484,8 @@ export function TransitionForm({
                 disabled={disabled}
                 style={
                   transition.schedule.function === undefined
-                    ? { ...ghostBtn, background: colors.infoBg, borderColor: colors.info, color: colors.info }
-                    : ghostBtn
+                    ? { ...ghostBtn, background: colors.infoBg, borderColor: colors.info, color: colors.info, ...disabledBtnStyle(disabled) }
+                    : { ...ghostBtn, ...disabledBtnStyle(disabled) }
                 }
                 onClick={() => {
                   // No-op if already static: a re-click must not silently
@@ -513,8 +516,8 @@ export function TransitionForm({
                 disabled={disabled}
                 style={
                   transition.schedule.function !== undefined
-                    ? { ...ghostBtn, background: colors.infoBg, borderColor: colors.info, color: colors.info }
-                    : ghostBtn
+                    ? { ...ghostBtn, background: colors.infoBg, borderColor: colors.info, color: colors.info, ...disabledBtnStyle(disabled) }
+                    : { ...ghostBtn, ...disabledBtnStyle(disabled) }
                 }
                 onClick={() => {
                   // No-op if already function mode: a re-click must not
@@ -547,7 +550,7 @@ export function TransitionForm({
                     value={scheduleDelayDraft}
                     disabled={disabled}
                     data-testid="inspector-transition-schedule-delay"
-                    style={scheduleInputStyle}
+                    style={{ ...scheduleInputStyle, ...lockedInputStyle(disabled) }}
                     onChange={(e) => setScheduleDelayDraft(e.target.value)}
                     onBlur={(e) => commitScheduleDelay(e.target.value)}
                     onKeyDown={(e) => {
@@ -564,7 +567,7 @@ export function TransitionForm({
                   value={scheduleTimeoutDraft}
                   disabled={disabled}
                   data-testid="inspector-transition-schedule-timeout"
-                  style={scheduleInputStyle}
+                  style={{ ...scheduleInputStyle, ...lockedInputStyle(disabled) }}
                   onChange={(e) => setScheduleTimeoutDraft(e.target.value)}
                   onBlur={(e) => commitScheduleTimeout(e.target.value)}
                   onKeyDown={(e) => {
@@ -626,7 +629,7 @@ export function TransitionForm({
                     value={scheduleFunctionResponseTimeoutDraft}
                     disabled={disabled}
                     data-testid="inspector-transition-schedule-function-response-timeout"
-                    style={scheduleInputStyle}
+                    style={{ ...scheduleInputStyle, ...lockedInputStyle(disabled) }}
                     onChange={(e) => setScheduleFunctionResponseTimeoutDraft(e.target.value)}
                     onBlur={(e) => commitScheduleFunctionResponseTimeout(e.target.value)}
                     onKeyDown={(e) => {
@@ -699,92 +702,93 @@ export function TransitionForm({
                   </div>
                 </div>
 
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                  <button
-                    type="button"
-                    disabled={disabled}
-                    onClick={() =>
-                      processorUuids[index] &&
-                      setProcessorModal({
-                        mode: "edit",
-                        processorUuid: processorUuids[index]!,
-                        processorIndex: index,
-                      })
-                    }
-                    style={ghostBtn}
-                    data-testid={`processor-edit-${index}`}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    disabled={disabled}
-                    onClick={() => duplicateProcessor(processor, index)}
-                    style={ghostBtn}
-                    data-testid={`processor-duplicate-${index}`}
-                  >
-                    Duplicate
-                  </button>
-                  <button
-                    type="button"
-                    disabled={disabled || index === 0 || !processorUuids[index]}
-                    onClick={() =>
-                      processorUuids[index] &&
-                      onDispatch({
-                        op: "reorderProcessor",
-                        transitionUuid,
-                        processorUuid: processorUuids[index]!,
-                        toIndex: index - 1,
-                      })
-                    }
-                    style={ghostBtn}
-                    data-testid={`processor-move-up-${index}`}
-                  >
-                    Move up
-                  </button>
-                  <button
-                    type="button"
-                    disabled={disabled || index === processors.length - 1 || !processorUuids[index]}
-                    onClick={() =>
-                      processorUuids[index] &&
-                      onDispatch({
-                        op: "reorderProcessor",
-                        transitionUuid,
-                        processorUuid: processorUuids[index]!,
-                        toIndex: index + 1,
-                      })
-                    }
-                    style={ghostBtn}
-                    data-testid={`processor-move-down-${index}`}
-                  >
-                    Move down
-                  </button>
-                  <button
-                    type="button"
-                    disabled={disabled || !processorUuids[index]}
-                    onClick={() =>
-                      processorUuids[index] &&
-                      onDispatch({ op: "removeProcessor", processorUuid: processorUuids[index]! })
-                    }
-                    style={dangerBtn}
-                    data-testid={`processor-delete-${index}`}
-                  >
-                    Delete
-                  </button>
-                </div>
+                {!disabled && (
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        processorUuids[index] &&
+                        setProcessorModal({
+                          mode: "edit",
+                          processorUuid: processorUuids[index]!,
+                          processorIndex: index,
+                        })
+                      }
+                      style={ghostBtn}
+                      data-testid={`processor-edit-${index}`}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => duplicateProcessor(processor, index)}
+                      style={ghostBtn}
+                      data-testid={`processor-duplicate-${index}`}
+                    >
+                      Duplicate
+                    </button>
+                    <button
+                      type="button"
+                      disabled={index === 0 || !processorUuids[index]}
+                      onClick={() =>
+                        processorUuids[index] &&
+                        onDispatch({
+                          op: "reorderProcessor",
+                          transitionUuid,
+                          processorUuid: processorUuids[index]!,
+                          toIndex: index - 1,
+                        })
+                      }
+                      style={{ ...ghostBtn, ...disabledBtnStyle(index === 0 || !processorUuids[index]) }}
+                      data-testid={`processor-move-up-${index}`}
+                    >
+                      Move up
+                    </button>
+                    <button
+                      type="button"
+                      disabled={index === processors.length - 1 || !processorUuids[index]}
+                      onClick={() =>
+                        processorUuids[index] &&
+                        onDispatch({
+                          op: "reorderProcessor",
+                          transitionUuid,
+                          processorUuid: processorUuids[index]!,
+                          toIndex: index + 1,
+                        })
+                      }
+                      style={{ ...ghostBtn, ...disabledBtnStyle(index === processors.length - 1 || !processorUuids[index]) }}
+                      data-testid={`processor-move-down-${index}`}
+                    >
+                      Move down
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!processorUuids[index]}
+                      onClick={() =>
+                        processorUuids[index] &&
+                        onDispatch({ op: "removeProcessor", processorUuid: processorUuids[index]! })
+                      }
+                      style={dangerBtn}
+                      data-testid={`processor-delete-${index}`}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                )}
               </div>
             ))}
           </>
         )}
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={() => setProcessorModal({ mode: "add" })}
-          style={ghostBtn}
-          data-testid="inspector-add-processor"
-        >
-          {messages.inspector.addProcessor}
-        </button>
+        {!disabled && (
+          <button
+            type="button"
+            onClick={() => setProcessorModal({ mode: "add" })}
+            style={ghostBtn}
+            data-testid="inspector-add-processor"
+          >
+            {messages.inspector.addProcessor}
+          </button>
+        )}
       </TransitionSection>
 
       <TransitionSection title="Annotations" testId="inspector-transition-annotations-section">
