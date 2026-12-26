@@ -67,9 +67,9 @@ export function StateForm({
       )}
       {(isInitial || isTerminal || isUnreachable) && (
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-          {isInitial && <StateBadge color="#15803d" bg="#f0fdf4" label="Initial" />}
-          {isTerminal && <StateBadge color="#0369a1" bg="#eff6ff" label="Terminal" />}
-          {isUnreachable && <StateBadge color={colors.warning} bg={colors.warningBg} label="Unreachable" />}
+          {isInitial && <StateBadge color={colors.chipGreenText} bg={colors.chipGreenBg} label="Initial" />}
+          {isTerminal && <StateBadge color={colors.chipSkyText} bg={colors.infoBg} label="Terminal" />}
+          {isUnreachable && <StateBadge color={colors.warningText} bg={colors.warningBg} label="Unreachable" />}
         </div>
       )}
       <div style={{ fontSize: 12, color: colors.textSecondary }}>
@@ -99,7 +99,7 @@ export function StateForm({
                 border: `1px solid ${issue.severity === "error" ? colors.dangerBorder : colors.warningBorder}`,
                 borderRadius: radii.sm,
                 fontSize: 12,
-                color: issue.severity === "error" ? colors.danger : colors.warning,
+                color: issue.severity === "error" ? colors.dangerText : colors.warningText,
               }}
             >
               {issue.message}
@@ -118,15 +118,16 @@ export function StateForm({
           onDispatch({ op: "setAnnotations", target: { kind: "state", workflow: workflow.name, stateCode } })
         }
       />
-      <button
-        type="button"
-        onClick={onRequestDelete}
-        disabled={disabled}
-        data-testid="inspector-state-delete"
-        style={dangerBtn}
-      >
-        Delete state…
-      </button>
+      {!disabled && (
+        <button
+          type="button"
+          onClick={onRequestDelete}
+          data-testid="inspector-state-delete"
+          style={dangerBtn}
+        >
+          Delete state…
+        </button>
+      )}
     </FieldGroup>
   );
 }
@@ -169,7 +170,7 @@ function reachableStates(wf: Workflow): Set<string> {
 const ghostBtn = {
   alignSelf: "flex-start" as const,
   padding: "5px 10px",
-  background: "white",
+  background: colors.surface,
   border: `1px solid ${colors.border}`,
   borderRadius: radii.sm,
   fontSize: 13,
@@ -181,7 +182,7 @@ const dangerBtn = {
   padding: "6px 10px",
   background: colors.dangerBg,
   border: `1px solid ${colors.dangerBorder}`,
-  color: colors.danger,
+  color: colors.dangerText,
   borderRadius: radii.sm,
   fontSize: 13,
   cursor: "pointer",

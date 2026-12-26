@@ -39,14 +39,23 @@ export const defaultMessages = {
     shortcutUndo: "Undo",
     shortcutRedo: "Redo",
     shortcutSave: "Save",
+    shortcutSelect: "Select the focused state or transition",
     shortcutDelete: "Delete the selected state or transition",
     shortcutEscape: "Close the inspector / exit fullscreen",
     tipsTitle: "Tips",
     tipDoubleClick: "Double-click an empty area of the canvas to add a new state there.",
     tipConnect: "Drag from the edge of a state to another state to create a transition.",
     tipSelect: "Click a state or transition to edit its details in the inspector on the right.",
+    tipSelectReadOnly: "Click a state or transition to see its details in the inspector.",
     tipMove: "Drag a state to reposition it, or use Auto-arrange to lay out the graph automatically.",
     close: "Close",
+  },
+  canvas: {
+    markedState: "Marked",
+    stateErrors: "Has errors",
+    stateWarnings: "Has warnings",
+    /** Accessible name of a transition on the canvas. */
+    transitionName: "Transition {name}, from {from} to {to}",
   },
   loadNotices: {
     heading: "Some content was adjusted while loading this file",

@@ -1,5 +1,6 @@
+import { chevronImage, shadowColor } from "@cyoda/workflow-viewer/theme";
 import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
-import { colors, radii } from "../style/tokens.js";
+import { colors, radii, lockedInputStyle } from "../style/tokens.js";
 
 type SelectOptionItem<T extends string> = { value: T; label: string };
 type SelectOptionGroup<T extends string> = { groupLabel: string; options: ReadonlyArray<SelectOptionItem<T>> };
@@ -55,7 +56,7 @@ export function TextField({
           onBlur={(e: ChangeEvent<HTMLTextAreaElement>) => {
             if (draft !== value) onCommit(e.target.value);
           }}
-          style={{ ...inputStyle, resize: "vertical", lineHeight: 1.5 }}
+          style={{ ...inputStyle, resize: "vertical", lineHeight: 1.5, ...lockedInputStyle(disabled) }}
         />
       ) : (
         <input
@@ -71,7 +72,7 @@ export function TextField({
           onKeyDown={(e) => {
             if (e.key === "Enter") (e.target as HTMLInputElement).blur();
           }}
-          style={inputStyle}
+          style={{ ...inputStyle, ...lockedInputStyle(disabled) }}
         />
       )}
     </label>
@@ -274,10 +275,10 @@ export function CustomSelectInput<T extends string>({
             right: 0,
             zIndex: 200,
             marginTop: 2,
-            background: "white",
+            background: colors.raised,
             border: `1px solid ${colors.border}`,
             borderRadius: radii.sm,
-            boxShadow: "0 4px 12px rgba(15,23,42,0.12)",
+            boxShadow: `0 4px 12px ${shadowColor(0.12)}`,
             overflow: "hidden",
             maxHeight: 280,
             overflowY: "auto",
@@ -295,7 +296,7 @@ export function CustomSelectInput<T extends string>({
                   textTransform: "uppercase",
                   color: colors.textTertiary,
                   background: colors.surfaceMuted,
-                  borderTop: i > 0 ? `1px solid ${colors.borderSubtle}` : undefined,
+                  borderTop: i > 0 ? `1px solid ${colors.divider}` : undefined,
                 }}
               >
                 {item.label}
@@ -321,8 +322,8 @@ export function CustomSelectInput<T extends string>({
                       ? colors.surfaceMuted
                       : item.value === value
                         ? colors.infoBg
-                        : "white",
-                  color: item.value === value ? colors.info : colors.textPrimary,
+                        : colors.raised,
+                  color: item.value === value ? colors.info : colors.text,
                 }}
               >
                 {item.label}
@@ -362,18 +363,16 @@ const inputStyle = {
   padding: "6px 8px",
   fontSize: 13,
   fontFamily: "inherit",
-  color: "inherit",
+  color: colors.text,
   border: `1px solid ${colors.border}`,
   borderRadius: radii.sm,
-  background: "white",
+  background: colors.surface,
 };
-
-const chevronBg = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpolyline points='2,4 6,8 10,4' fill='none' stroke='%23334155' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`;
 
 const selectTriggerStyle = {
   ...inputStyle,
   paddingRight: 28,
-  backgroundImage: chevronBg,
+  backgroundImage: chevronImage,
   backgroundRepeat: "no-repeat" as const,
   backgroundPosition: "right 8px center",
   userSelect: "none" as const,
@@ -383,7 +382,7 @@ const smallSelectStyle = {
   ...inputStyle,
   padding: "4px 24px 4px 6px",
   fontSize: 12,
-  backgroundImage: chevronBg,
+  backgroundImage: chevronImage,
   backgroundRepeat: "no-repeat" as const,
   backgroundPosition: "right 6px center",
   userSelect: "none" as const,

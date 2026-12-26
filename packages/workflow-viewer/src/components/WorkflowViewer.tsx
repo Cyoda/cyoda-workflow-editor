@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Transition, WorkflowEditorDocument } from "@cyoda/workflow-core";
 import type {
   GraphDocument,
@@ -15,7 +15,8 @@ import { StartMarker } from "./StartMarker.js";
 import { StateNodeView } from "./StateNode.js";
 import { EdgePath, computeEdgeGeometry } from "./EdgePath.js";
 import { EdgeLabel } from "./EdgeLabel.js";
-import { geometry, workflowPalette } from "../theme/tokens.js";
+import { resolveTheme, themeStyle, themeVars, type WorkflowTheme } from "../theme/theme.js";
+import { geometry } from "../theme/tokens.js";
 import { routeEdges, distributeLabels } from "@cyoda/workflow-layout";
 import { badgesFor } from "../theme/badges.js";
 import { TransitionTooltip } from "./TransitionTooltip.js";
@@ -35,6 +36,11 @@ function measureLabelText(text: string): number {
 }
 
 export interface WorkflowViewerProps {
+  /**
+   * A built-in theme, or one with some colours replaced. Default: `"light"`.
+   * May change after mount.
+   */
+  theme?: WorkflowTheme;
   graph?: GraphDocument;
   document?: WorkflowEditorDocument;
   /**
@@ -76,6 +82,7 @@ export type WorkflowViewerInteraction =
  * and edge-label chips using the theme tokens. No editing affordances.
  */
 export function WorkflowViewer({
+  theme = "light",
   graph: graphInput,
   document,
   layout,
@@ -152,6 +159,11 @@ export function WorkflowViewer({
     if (!isFinite(minX)) return { x: -PAD, y: -PAD, w: PAD * 2, h: PAD * 2 };
     return { x: minX - PAD, y: minY - PAD, w: maxX - minX + PAD * 2, h: maxY - minY + PAD * 2 };
   }, [effectiveLayout]);
+
+  const themeKey = JSON.stringify(theme);
+  // Keyed by content, so that a host may pass the object inline.
+  const rootStyle = useMemo(() => themeStyle(resolveTheme(theme)), [themeKey]);
+  const markerPrefix = `wf${useId().replace(/\W/g, "")}`;
 
   const pan = usePanZoom();
   const [internalSelection, setInternalSelection] = useState<string | null>(null);
@@ -340,7 +352,7 @@ export function WorkflowViewer({
   const tooltipTransition = tooltipEdgeId ? transitionDataMap.get(tooltipEdgeId) : undefined;
 
   return (
-    <div ref={containerRef} style={{ position: "relative", width, height, display: "inline-block" }}>
+    <div ref={containerRef} style={{ ...rootStyle, position: "relative", width, height, display: "inline-block" }}>
       {dialectVersion && (
         <div
           data-testid="viewer-version-badge"
@@ -349,9 +361,9 @@ export function WorkflowViewer({
             top: 8,
             right: 8,
             padding: "3px 9px",
-            background: "#F1F5F9",
-            color: "#64748B",
-            border: "1px solid #E2E8F0",
+            background: themeVars.hover,
+            color: themeVars.textMuted,
+            border: `1px solid ${themeVars.divider}`,
             borderRadius: 4,
             fontSize: 12,
             fontWeight: 600,
@@ -375,7 +387,7 @@ export function WorkflowViewer({
       onMouseLeave={pan.onMouseUp}
       className={className}
       style={{
-        background: workflowPalette.neutrals.white,
+        background: themeVars.canvas,
         fontFamily: "inherit",
         userSelect: "none",
         ...(productLayout === "fullWidth" ? { display: "block", width: "100%", height: "100%" } : null),
@@ -385,7 +397,7 @@ export function WorkflowViewer({
       data-interaction={interaction}
       data-testid="workflow-viewer"
     >
-      <Defs />
+      <Defs markerPrefix={markerPrefix} />
       <g
         transform={`translate(${pan.transform.x}, ${pan.transform.y}) scale(${pan.transform.scale})`}
       >
@@ -413,6 +425,7 @@ export function WorkflowViewer({
                 targetNode?.role === "terminal" ||
                 targetNode?.role === "initial-terminal"
               }
+              markerPrefix={markerPrefix}
               highlighted={isHighlighted}
               dimmed={isDimmed}
               selected={isEdgeSelected}
@@ -467,6 +480,7 @@ export function WorkflowViewer({
         transition={tooltipTransition}
         x={tooltipPos.x}
         y={tooltipPos.y}
+        themeStyle={rootStyle}
       />
     )}
     </div>

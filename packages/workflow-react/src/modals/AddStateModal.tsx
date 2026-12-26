@@ -67,7 +67,7 @@ export function AddStateModal({ existingNames, onCreate, onCancel }: AddStateMod
             fontSize: 14,
             border: `1px solid ${error ? colors.dangerBorder : colors.border}`,
             borderRadius: radii.sm,
-            background: "white",
+            background: colors.surface,
           }}
         />
         {error && (
@@ -104,7 +104,7 @@ export function AddStateModal({ existingNames, onCreate, onCancel }: AddStateMod
 
 const ghostBtn = {
   padding: "6px 12px",
-  background: "white",
+  background: colors.surface,
   border: `1px solid ${colors.border}`,
   borderRadius: radii.sm,
   fontSize: 13,
@@ -113,7 +113,7 @@ const ghostBtn = {
 
 const primaryBtn = {
   ...ghostBtn,
-  background: colors.primary,
-  color: "white",
-  borderColor: colors.primary,
+  background: colors.accent,
+  color: colors.onAccent,
+  borderColor: colors.accent,
 };

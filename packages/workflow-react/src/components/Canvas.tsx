@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
 import {
   applyNodeChanges,
   Background,
@@ -28,14 +28,18 @@ import type {
 import { layoutGraph, estimateNodeSize, type LayoutOptions, type LayoutPreset, type LayoutResult, type NodePosition } from "@cyoda/workflow-layout";
 import { LayoutOptionsMenu } from "./LayoutOptionsMenu.js";
 import type { Orientation } from "./layoutPref.js";
-import { ArrowMarkers } from "./ArrowMarkers.js";
+import { ArrowMarkers, MarkerPrefixContext } from "./ArrowMarkers.js";
 import { RfStateNode, type RfStateNodeData } from "./RfStateNode.js";
 import { RfTransitionEdge, type RfEdgeData } from "./RfTransitionEdge.js";
 import { HoverContext, computeHighlightSet } from "./HoverContext.js";
+import { StateOverlaysContext, type StateOverlays } from "./StateOverlaysContext.js";
 import { findNonOverlappingCenter, type Rect } from "./newStatePosition.js";
+import { useTheme } from "../style/theme.js";
+import { useMessages } from "../i18n/context.js";
 import { orthogonalEdgePath } from "../routing/orthogonal.js";
-import { badgesFor } from "@cyoda/workflow-viewer/theme";
+import { badgesFor, shadowColor } from "@cyoda/workflow-viewer/theme";
 import type { Selection } from "../state/types.js";
+import { colors } from "../style/tokens.js";
 
 const nodeTypes = { stateNode: RfStateNode };
 const edgeTypes = { transition: RfTransitionEdge };
@@ -46,6 +50,8 @@ export interface CanvasProps {
   issues: ValidationIssue[];
   activeWorkflow: string | null;
   selection: Selection;
+  /** Host-supplied runtime facts to show on the state nodes. */
+  stateOverlays?: StateOverlays;
   layoutOptions?: LayoutOptions;
   savedViewport?: Viewport;
   onSelectionChange: (sel: Selection) => void;
@@ -229,6 +235,14 @@ function distributeLabels(
   return offsets;
 }
 
+/** Fills all placeholders in one pass, so a name containing one is left alone. */
+function transitionAccessibleName(
+  template: string,
+  values: { name: string; from: string; to: string },
+): string {
+  return template.replace(/\{(name|from|to)\}/g, (_, key: keyof typeof values) => values[key]);
+}
+
 function toRfEdges(
   graph: GraphDocument,
   displayPositions: Map<string, NodePosition>,
@@ -238,6 +252,7 @@ function toRfEdges(
   transitionDataMap: Map<string, Transition>,
   transitionPositions: Record<string, { x: number; y: number }> | undefined,
   onTransitionLabelDragEnd: ((edgeId: string, x: number, y: number) => void) | undefined,
+  nameTemplate: string,
 ): Edge<RfEdgeData>[] {
   const stateById = new Map(
     graph.nodes
@@ -696,6 +711,12 @@ function toRfEdges(
         sourceHandle,
         targetHandle,
         type: "transition",
+        // Without this React Flow announces the internal state ids.
+        ariaLabel: transitionAccessibleName(nameTemplate, {
+          name: e.summary.full,
+          from: stateById.get(e.sourceId)?.stateCode ?? "",
+          to: target?.stateCode ?? "",
+        }),
         data: {
           edge: e,
           targetIsTerminal: !!targetIsTerminal,
@@ -1355,6 +1376,7 @@ function CanvasInner({
   issues,
   activeWorkflow,
   selection,
+  stateOverlays,
   onToggleWorkflowSettings,
   layoutOptions,
   savedViewport,
@@ -1616,6 +1638,7 @@ function CanvasInner({
     return map;
   }, [workflowDocument, graph]);
 
+  const transitionNameTemplate = useMessages().canvas.transitionName;
   const edges = useMemo(
     () =>
       layout
@@ -1628,9 +1651,10 @@ function CanvasInner({
             transitionDataMap,
             transitionPositions,
             onTransitionLabelDragEnd,
+            transitionNameTemplate,
           )
         : [],
-    [graph, layout, displayPositions, activeWorkflow, selection, orientation, transitionDataMap, transitionPositions, onTransitionLabelDragEnd],
+    [graph, layout, displayPositions, activeWorkflow, selection, orientation, transitionDataMap, transitionPositions, onTransitionLabelDragEnd, transitionNameTemplate],
   );
 
   const highlightSet = useMemo(
@@ -1668,17 +1692,43 @@ function CanvasInner({
   const onEdgeMouseEnter: EdgeMouseHandler = useCallback((_, edge) => setHoveredId(edge.id), []);
   const onEdgeMouseLeave: EdgeMouseHandler = useCallback(() => setHoveredId(null), []);
 
+  const selectState = ({ node }: RfStateNodeData) => {
+    onSelectionChange({
+      kind: "state",
+      workflow: node.workflow,
+      stateCode: node.stateCode,
+      nodeId: node.id,
+    });
+  };
+
   const onNodeClick: NodeMouseHandler = (_, node) => {
     // A reconnect drop that lands on a node can synthesize a trailing click;
     // ignore it so re-anchoring never selects a state.
     if (isReconnectingRef.current) return;
-    const data = node.data as RfStateNodeData;
-    onSelectionChange({
-      kind: "state",
-      workflow: data.node.workflow,
-      stateCode: data.node.stateCode,
-      nodeId: data.node.id,
-    });
+    selectState(node.data as RfStateNodeData);
+  };
+
+  // React Flow makes nodes and edges focusable, but its own Enter/Space handling
+  // only touches its internal selection and fires no click handler. Mirror the
+  // click so that a keyboard selection reaches the editor too.
+  const handleSelectionKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    // Only when the node or edge itself has focus, not a control inside it.
+    const target = event.target as Element;
+    if (target.classList.contains("react-flow__node")) {
+      const node = nodes.find((n) => n.id === target.getAttribute("data-id"));
+      if (!node) return;
+      event.preventDefault();
+      selectState(node.data);
+    } else if (target.classList.contains("react-flow__edge")) {
+      // React Flow 11 exposes an edge's id only through its test id.
+      const testId = target.getAttribute("data-testid");
+      const edge = edges.find((e) => testId === `rf__edge-${e.id}`);
+      if (!edge) return;
+      event.preventDefault();
+      onSelectionChange({ kind: "transition", transitionUuid: edge.id });
+    }
   };
 
   const onEdgeClick: EdgeMouseHandler = (_, edge) => {
@@ -1767,15 +1817,21 @@ function CanvasInner({
     };
   }, [newStatePositionRef, computeNewStatePosition]);
 
+  const { theme } = useTheme();
+  const markerPrefix = `wf${useId().replace(/\W/g, "")}`;
+
   return (
+    <MarkerPrefixContext.Provider value={markerPrefix}>
+    <StateOverlaysContext.Provider value={stateOverlays}>
     <HoverContext.Provider value={{ highlightSet }}>
       <div
         ref={wrapperRef}
-        style={{ width: "100%", height: "100%", background: "white", position: "relative" }}
+        style={{ width: "100%", height: "100%", background: colors.canvas, position: "relative" }}
         data-testid="workflow-canvas"
         onDoubleClick={readOnly ? undefined : handleCanvasDoubleClick}
+        onKeyDown={handleSelectionKeyDown}
       >
-        <ArrowMarkers />
+        <ArrowMarkers prefix={markerPrefix} />
         {showControls && (
           <div
             className="nodrag nopan"
@@ -1786,10 +1842,10 @@ function CanvasInner({
               zIndex: 5,
               display: "flex",
               flexDirection: "column",
-              background: "white",
-              border: "1px solid #D1D5DB",
+              background: colors.raised,
+              border: `1px solid ${colors.raisedBorder}`,
               borderRadius: 6,
-              boxShadow: "0 1px 4px rgba(15,23,42,0.10)",
+              boxShadow: `0 1px 4px ${shadowColor(0.1)}`,
               overflow: "hidden",
             }}
           >
@@ -1801,7 +1857,7 @@ function CanvasInner({
                 <CtrlBtn onClick={onRedo} disabled={!canRedo} title="Redo (Ctrl+Shift+Z)" testId="canvas-redo">
                   <RedoIcon />
                 </CtrlBtn>
-                <div style={{ height: 1, background: "#E2E8F0" }} />
+                <div style={{ height: 1, background: colors.divider }} />
               </>
             )}
             <CtrlBtn
@@ -1820,7 +1876,7 @@ function CanvasInner({
             </CtrlBtn>
             {layoutEditable && onAutoLayout && (
               <>
-                <div style={{ height: 1, background: "#E2E8F0" }} />
+                <div style={{ height: 1, background: colors.divider }} />
                 <CtrlBtn onClick={onAutoLayout} title="Auto-arrange (L)" testId="canvas-auto-layout">
                   <AutoArrangeIcon />
                 </CtrlBtn>
@@ -1837,13 +1893,13 @@ function CanvasInner({
             )}
             {onHelp && (
               <>
-                <div style={{ height: 1, background: "#E2E8F0" }} />
+                <div style={{ height: 1, background: colors.divider }} />
                 <CtrlBtn onClick={onHelp} title={helpLabel ?? "Help"} testId="canvas-help">
                   <HelpIcon />
                 </CtrlBtn>
               </>
             )}
-            <div style={{ height: 1, background: "#E2E8F0" }} />
+            <div style={{ height: 1, background: colors.divider }} />
             <CtrlBtn
               onClick={
                 onToggleWorkflowSettings ??
@@ -1923,11 +1979,24 @@ function CanvasInner({
             if (layout) onViewportChange?.(viewport);
           }}
         >
-          <Background />
-          {showMinimap && <MiniMap zoomable pannable />}
+          <Background color={colors.gridDots} />
+          {showMinimap && (
+            <MiniMap
+              zoomable
+              pannable
+              style={{ backgroundColor: colors.minimapBg }}
+              nodeColor={colors.minimapNode}
+              maskColor={colors.minimapMask}
+              // The dark mask alone does not show the viewport's edge.
+              maskStrokeColor={theme.base === "dark" ? colors.minimapFrame : "none"}
+              maskStrokeWidth={1.5}
+            />
+          )}
         </ReactFlow>
       </div>
     </HoverContext.Provider>
+    </StateOverlaysContext.Provider>
+    </MarkerPrefixContext.Provider>
   );
 }
 
@@ -1960,8 +2029,10 @@ function CtrlBtn({
         background: "transparent",
         border: "none",
         cursor: disabled ? "default" : "pointer",
-        color: disabled ? "#CBD5E1" : "#475569",
+        color: disabled ? colors.iconDisabled : colors.textMuted,
         padding: 0,
+        // The group clips anything outside its rounded border.
+        outlineOffset: -2,
       }}
     >
       {children}
@@ -2039,8 +2110,8 @@ function LayoutOptionsIcon() {
     <svg width="14" height="14" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
       <line x1="3" y1="7" x2="19" y2="7" />
       <line x1="3" y1="15" x2="19" y2="15" />
-      <circle cx="8" cy="7" r="2.4" fill="white" />
-      <circle cx="14" cy="15" r="2.4" fill="white" />
+      <circle cx="8" cy="7" r="2.4" fill={colors.raised} />
+      <circle cx="14" cy="15" r="2.4" fill={colors.raised} />
     </svg>
   );
 }
@@ -2051,9 +2122,9 @@ function WorkflowSettingsIcon() {
       <line x1="4" y1="6" x2="20" y2="6" />
       <line x1="4" y1="12" x2="20" y2="12" />
       <line x1="4" y1="18" x2="20" y2="18" />
-      <circle cx="9" cy="6" r="2" fill="white" />
-      <circle cx="15" cy="12" r="2" fill="white" />
-      <circle cx="8" cy="18" r="2" fill="white" />
+      <circle cx="9" cy="6" r="2" fill={colors.raised} />
+      <circle cx="15" cy="12" r="2" fill={colors.raised} />
+      <circle cx="8" cy="18" r="2" fill={colors.raised} />
     </svg>
   );
 }

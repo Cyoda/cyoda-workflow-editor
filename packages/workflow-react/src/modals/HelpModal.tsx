@@ -1,19 +1,25 @@
 import type { ReactNode } from "react";
-import { workflowPalette } from "@cyoda/workflow-viewer/theme";
+import { themePalette } from "@cyoda/workflow-viewer/theme";
 import { useMessages } from "../i18n/context.js";
 import { colors, fonts, ghostBtnStyle, radii } from "../style/tokens.js";
 import { ModalFrame } from "./DeleteStateModal.js";
 
 export interface HelpModalProps {
+  /** The workflow definition is locked: leave out everything that edits it. */
+  readOnly: boolean;
+  /** States can be moved and auto-arranged. */
+  layoutEditable: boolean;
+  /** The host handles saving. */
+  canSave: boolean;
   onCancel: () => void;
 }
 
 /** Quick-reference legend for node/transition colors, controls and shortcuts. */
-export function HelpModal({ onCancel }: HelpModalProps) {
+export function HelpModal({ readOnly, layoutEditable, canSave, onCancel }: HelpModalProps) {
   const messages = useMessages();
   const h = messages.help;
-  const node = workflowPalette.node;
-  const edge = workflowPalette.edge;
+  const node = themePalette.node;
+  const edge = themePalette.edge;
 
   return (
     <ModalFrame onCancel={onCancel} labelledBy="workflow-help-title">
@@ -36,8 +42,8 @@ export function HelpModal({ onCancel }: HelpModalProps) {
             <ColorRow fill={node.initial.fill} border={node.initial.border} label={h.stateInitial} />
             <ColorRow fill={node.default.fill} border={node.default.border} label={h.stateDefault} />
             <ColorRow fill={node.terminal.fill} border={node.terminal.border} label={h.stateTerminal} />
-            <ColorRow fill="#FFFFFF" border={colors.danger} label={h.stateError} />
-            <ColorRow fill="#FFFFFF" border={colors.warning} label={h.stateWarning} />
+            <ColorRow fill={colors.canvas} border={colors.danger} label={h.stateError} />
+            <ColorRow fill={colors.canvas} border={colors.warning} label={h.stateWarning} />
           </Section>
 
           <Section title={h.transitionsTitle}>
@@ -51,21 +57,22 @@ export function HelpModal({ onCancel }: HelpModalProps) {
           </Section>
 
           <Section title={h.controlsTitle}>
-            <ShortcutRow keys="A" label={h.shortcutAddState} />
-            <ShortcutRow keys="L" label={h.shortcutAutoLayout} />
-            <ShortcutRow keys="Ctrl/⌘ Z" label={h.shortcutUndo} />
-            <ShortcutRow keys="Ctrl/⌘ ⇧ Z" label={h.shortcutRedo} />
-            <ShortcutRow keys="Ctrl/⌘ S" label={h.shortcutSave} />
-            <ShortcutRow keys="Delete" label={h.shortcutDelete} />
+            {!readOnly && <ShortcutRow keys="A" label={h.shortcutAddState} />}
+            {layoutEditable && <ShortcutRow keys="L" label={h.shortcutAutoLayout} />}
+            {!readOnly && <ShortcutRow keys="Ctrl/⌘ Z" label={h.shortcutUndo} />}
+            {!readOnly && <ShortcutRow keys="Ctrl/⌘ ⇧ Z" label={h.shortcutRedo} />}
+            {!readOnly && canSave && <ShortcutRow keys="Ctrl/⌘ S" label={h.shortcutSave} />}
+            <ShortcutRow keys="Enter" label={h.shortcutSelect} />
+            {!readOnly && <ShortcutRow keys="Delete" label={h.shortcutDelete} />}
             <ShortcutRow keys="Esc" label={h.shortcutEscape} />
           </Section>
 
           <Section title={h.tipsTitle}>
             <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: colors.textSecondary, display: "flex", flexDirection: "column", gap: 6 }}>
-              <li>{h.tipDoubleClick}</li>
-              <li>{h.tipConnect}</li>
-              <li>{h.tipSelect}</li>
-              <li>{h.tipMove}</li>
+              {!readOnly && <li>{h.tipDoubleClick}</li>}
+              {!readOnly && <li>{h.tipConnect}</li>}
+              <li>{readOnly ? h.tipSelectReadOnly : h.tipSelect}</li>
+              {layoutEditable && <li>{h.tipMove}</li>}
             </ul>
           </Section>
         </div>
@@ -102,7 +109,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function ColorRow({ fill, border, label }: { fill: string; border: string; label: string }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13, color: colors.textPrimary }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13, color: colors.text }}>
       <span
         style={{
           width: 22,
@@ -120,7 +127,7 @@ function ColorRow({ fill, border, label }: { fill: string; border: string; label
 
 function LineRow({ color, label, dashed }: { color: string; label: string; dashed?: boolean }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13, color: colors.textPrimary }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13, color: colors.text }}>
       <svg width="28" height="14" style={{ flexShrink: 0 }} aria-hidden="true">
         <line
           x1="2"
@@ -140,7 +147,7 @@ function LineRow({ color, label, dashed }: { color: string; label: string; dashe
 
 function ShortcutRow({ keys, label }: { keys: string; label: string }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13, color: colors.textPrimary }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13, color: colors.text }}>
       <kbd
         style={{
           width: 104,

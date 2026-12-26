@@ -1,8 +1,16 @@
 import { useMemo, useState } from "react";
-import { WorkflowEditor, type ChromeOptions } from "@cyoda/workflow-react";
+import {
+  WorkflowEditor,
+  type ChromeOptions,
+  type Selection,
+  type StateOverlay,
+  type StateOverlays,
+  type WorkflowThemeBase,
+} from "@cyoda/workflow-react";
 import type { WorkflowEditorDocument } from "@cyoda/workflow-core";
 import { DocumentStats, FixtureSelector, JsonBlock, PageIntro } from "../components/DemoUi.js";
 import { fixtureBySlug, fixturesFor } from "../examples/fixtureCatalog.js";
+import { demoTheme } from "../lib/demoTheme.js";
 import { getMonacoRuntime } from "../lib/monacoRuntime.js";
 import { loadFixture, serializeDocument } from "../lib/workflowDemo.js";
 
@@ -11,6 +19,35 @@ type JsonPlacement = "tab" | "split";
 
 const chromeKeys: Array<keyof ChromeOptions> = ["toolbar", "tabs", "inspector", "minimap", "controls"];
 
+/** Made-up runtime facts: a count on every state, and the second state marked. */
+function demoOverlays(document: WorkflowEditorDocument): StateOverlays {
+  return Object.fromEntries(
+    document.session.workflows.map((workflow) => [
+      workflow.name,
+      Object.fromEntries(
+        Object.keys(workflow.states).map((stateCode, index): [string, StateOverlay] => {
+          const label = index === 0 ? "1,234,567" : String(index * 12);
+          return [
+            stateCode,
+            {
+              label,
+              labelDescription: `${label} entities`,
+              ...(index === 1 ? { marked: true, markedLabel: "Current state" } : {}),
+            },
+          ];
+        }),
+      ),
+    ]),
+  );
+}
+
+function describeSelection(selection: Selection): string {
+  if (!selection) return "nothing";
+  if (selection.kind === "state") return `state ${selection.workflow}/${selection.stateCode}`;
+  if (selection.kind === "workflow") return `workflow ${selection.workflow}`;
+  return selection.kind;
+}
+
 export function EditorShowcasePage() {
   const monaco = useMemo(() => getMonacoRuntime(), []);
   const fixtures = fixturesFor("editor");
@@ -18,6 +55,9 @@ export function EditorShowcasePage() {
   const [mode, setMode] = useState<EditorModeOption>("editor");
   const [docVersion, setDocVersion] = useState(0);
   const [jsonPlacement, setJsonPlacement] = useState<JsonPlacement>("tab");
+  const [theme, setTheme] = useState<WorkflowThemeBase>(demoTheme);
+  const [showOverlays, setShowOverlays] = useState(false);
+  const [selection, setSelection] = useState<Selection>(null);
   const [chrome, setChrome] = useState<ChromeOptions>({
     toolbar: true,
     tabs: true,
@@ -106,6 +146,16 @@ export function EditorShowcasePage() {
               <option value="tab">graph/json tabs</option>
               <option value="split">split graph + json</option>
             </select>
+            <select
+              value={theme}
+              onChange={(event) => setTheme(event.target.value as WorkflowThemeBase)}
+              className="control-select"
+              data-testid="editor-theme-select"
+              aria-label="Theme"
+            >
+              <option value="light">light theme</option>
+              <option value="dark">dark theme</option>
+            </select>
             <button type="button" className="action-button" onClick={resetDocument}>
               Reset editor state
             </button>
@@ -127,7 +177,20 @@ export function EditorShowcasePage() {
               <span>{key}</span>
             </label>
           ))}
+          <label className="check-label">
+            <input
+              type="checkbox"
+              checked={showOverlays}
+              onChange={(event) => setShowOverlays(event.target.checked)}
+              data-testid="editor-overlays-toggle"
+            />
+            <span>state overlays</span>
+          </label>
         </div>
+        <p className="muted-text">
+          Last reported selection:{" "}
+          <span data-testid="editor-selection">{describeSelection(selection)}</span>
+        </p>
       </section>
 
       <section className="panel">
@@ -149,7 +212,10 @@ export function EditorShowcasePage() {
             document={currentDocument}
             loadNotices={loaded.notices}
             mode={mode}
+            theme={theme}
             chrome={chrome}
+            stateOverlays={showOverlays ? demoOverlays(currentDocument) : undefined}
+            onSelectionChange={setSelection}
             enableJsonEditor
             jsonEditorPlacement={jsonPlacement}
             jsonEditor={{ monaco, modelUri: `cyoda://editor-showcase/${selectedFixture.slug}.json` }}

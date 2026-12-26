@@ -411,6 +411,40 @@ test.describe("criterion JSON editor", () => {
   });
 });
 
+test("Delete and Backspace in the processor modal keep the transition behind it (#32)", async ({ page }) => {
+  await page.goto("/criteria");
+  const edges = page.locator('[data-testid^="rf-edge-label-"]');
+  const edge = edges.filter({ hasText: "MATCH_MISMATCH" });
+  await edge.first().dispatchEvent("click");
+  await expect(page.getByTestId("inspector-transition-name")).toBeVisible();
+  const before = await edges.count();
+  await page.getByTestId("inspector-add-processor").click();
+  const modal = page.getByTestId("processor-editor-modal");
+
+  // Typing in real Monaco edits the text only.
+  await modal.getByTestId("inspector-annotations-add").click();
+  const monacoField = modal.getByTestId("annotations-json-editor");
+  await monacoField.locator(".view-lines").click();
+  await page.keyboard.type("x");
+  await expect(monacoField.locator(".view-lines")).toContainText("x");
+  await page.keyboard.press("Backspace");
+  await expect(monacoField.locator(".view-lines")).not.toContainText("x");
+  await expect(edges).toHaveCount(before);
+
+  // A focused button is not a typing target.
+  await modal.getByTestId("processor-modal-cancel").focus();
+  await page.keyboard.press("Delete");
+  await page.keyboard.press("Backspace");
+  await expect(modal).toBeVisible();
+  await expect(edges).toHaveCount(before);
+
+  // Closing the modal hands the shortcut back to the canvas.
+  await modal.getByTestId("processor-modal-cancel").click();
+  await expect(modal).toHaveCount(0);
+  await page.keyboard.press("Delete");
+  await expect(edges).toHaveCount(before - 1);
+});
+
 test.describe('WorkflowEditor mode="inspect" (#42)', () => {
   test("locks the definition but keeps dragging, layout controls and a readable inspector", async ({ page }) => {
     const errors = collectErrors(page);
@@ -511,4 +545,142 @@ test.describe('WorkflowEditor mode="inspect" (#42)', () => {
     await page.mouse.up();
     expect(await offset()).toEqual(before);
   });
+});
+
+test.describe("state overlays and onSelectionChange (#77)", () => {
+  for (const mode of ["viewer", "inspect", "editor"]) {
+    test(`${mode} mode shows live overlays and reports click and keyboard selection`, async ({ page }) => {
+      const errors = collectErrors(page);
+      await page.goto("/editor");
+      await page.getByTestId("editor-mode-select").selectOption(mode);
+      const editor = page.getByTestId("workflow-editor");
+      const nodes = editor.locator(".react-flow__node");
+      await expect(nodes.first()).toBeVisible();
+      await page.getByTestId("workflow-editor-shell").scrollIntoViewIfNeeded();
+      const toggle = page.getByTestId("editor-overlays-toggle");
+      const reported = page.getByTestId("editor-selection");
+      const labels = editor.locator('[data-testid^="rf-state-"][data-testid$="-label"]');
+      const geometry = () =>
+        editor.evaluate((el) => ({
+          viewport: el.querySelector<HTMLElement>(".react-flow__viewport")!.style.transform,
+          nodes: [...el.querySelectorAll<HTMLElement>(".react-flow__node")].map((n) => [
+            n.style.transform,
+            n.offsetWidth,
+            n.offsetHeight,
+          ]),
+        }));
+      // Let the initial layout and fit settle.
+      let before = await geometry();
+      await expect
+        .poll(async () => {
+          const last = JSON.stringify(before);
+          before = await geometry();
+          return JSON.stringify(before) === last;
+        }, { intervals: [300] })
+        .toBe(true);
+
+      // Overlays appear after mount without moving or resizing anything.
+      await expect(labels).toHaveCount(0);
+      await toggle.dispatchEvent("click");
+      await expect(labels).toHaveCount(await nodes.count());
+      await page.waitForTimeout(300);
+      expect(await geometry()).toEqual(before);
+
+      // The widest label is not cut off, and stays inside its node.
+      const wide = labels.filter({ hasText: "1,234,567" });
+      expect(
+        await wide.evaluate((el) => {
+          const label = el.getBoundingClientRect();
+          const node = el.closest(".react-flow__node")!.getBoundingClientRect();
+          return {
+            cutOff: el.scrollWidth > el.clientWidth,
+            inside:
+              label.left >= node.left &&
+              label.right <= node.right &&
+              label.top >= node.top &&
+              label.bottom <= node.bottom,
+          };
+        }),
+      ).toEqual({ cutOff: false, inside: true });
+
+      // The focusable node announces the mark and the count.
+      const marked = editor.getByRole("button", { name: /state: .+, Current state, 12 entities$/ });
+      await expect(marked).toHaveCount(1);
+
+      // Keyboard and click report the same selection.
+      await marked.focus();
+      await page.keyboard.press("Enter");
+      await expect(reported).toHaveText(/^state .+/);
+      await expect(page.getByTestId("inspector")).toBeVisible();
+      const byKeyboard = (await reported.textContent())!;
+      await page.keyboard.press("Escape");
+      await expect(reported).toHaveText("nothing");
+      await marked.click();
+      await expect(reported).toHaveText(byKeyboard);
+
+      // Overlays going away leave the selection alone.
+      await toggle.dispatchEvent("click");
+      await expect(labels).toHaveCount(0);
+      await expect(reported).toHaveText(byKeyboard);
+      await expect(editor.locator(".react-flow__node.selected")).toHaveCount(1);
+      expect(errors, errors.join("\n")).toEqual([]);
+    });
+  }
+});
+
+test("text stays readable and transitions have names inside a dark host app", async ({ page }) => {
+  await page.goto("/criteria");
+  await expect(page.locator(".react-flow__node").first()).toBeVisible();
+  await page.addStyleTag({ content: ":root{color-scheme:dark}" });
+  await page.getByTestId("workflow-editor").evaluate((el) => {
+    el.parentElement!.style.color = "white";
+  });
+
+  /** Text and form controls in the editor with a contrast ratio below 2. */
+  const invisible = () =>
+    page.evaluate(() => {
+      const rgba = (css: string) => css.match(/[\d.]+/g)!.map(Number);
+      const luminance = (css: string) => {
+        const [r, g, b] = rgba(css).map((v) => {
+          const c = v / 255;
+          return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+      };
+      const backdrop = (start: Element) => {
+        for (let el: Element | null = start; el; el = el.parentElement) {
+          const css = getComputedStyle(el).backgroundColor;
+          if ((rgba(css)[3] ?? 1) > 0.5) return css;
+        }
+        return "rgb(255, 255, 255)";
+      };
+      const found: string[] = [];
+      for (const el of document.querySelectorAll<HTMLElement>('[data-testid="workflow-editor"] *')) {
+        if (el.closest("svg, .monaco-editor") || el.getClientRects().length === 0) continue;
+        const hasText = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim());
+        if (!hasText && !el.matches('input:not([type="checkbox"], [type="radio"]), textarea, select')) continue;
+        const a = luminance(getComputedStyle(el).color);
+        const b = luminance(backdrop(el));
+        if ((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) < 2) {
+          found.push(`${el.tagName} ${el.dataset.testid ?? ""} ${el.textContent!.slice(0, 30)}`);
+        }
+      }
+      return found;
+    });
+
+  await page.locator(".react-flow__node").first().click();
+  await expect(page.getByTestId("inspector-state-name")).toBeVisible();
+  expect(await invisible()).toEqual([]);
+
+  // The canvas edge itself, reached by its accessible name.
+  const edge = page.getByRole("button", { name: /^Transition MATCH_MISMATCH, from \w+ to \w+$/ });
+  await expect(edge).toHaveCount(1);
+  await edge.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("inspector-transition-name")).toHaveValue("MATCH_MISMATCH");
+  expect(await invisible()).toEqual([]);
+
+  await page.getByTestId("inspector-add-processor").click();
+  await expect(page.getByTestId("processor-editor-modal")).toBeVisible();
+  expect(await invisible()).toEqual([]);
 });

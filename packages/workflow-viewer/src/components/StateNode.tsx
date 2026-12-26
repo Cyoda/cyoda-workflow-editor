@@ -1,6 +1,7 @@
 import type { StateNode as StateNodeData } from "@cyoda/workflow-graph";
 import { paletteFor, roleCategoryLabel } from "../theme/index.js";
-import { geometry, typography, workflowPalette } from "../theme/tokens.js";
+import { shadowColor, themePalette, themeVars } from "../theme/theme.js";
+import { geometry, typography } from "../theme/tokens.js";
 import type { NodePosition } from "../layout.js";
 
 interface Props {
@@ -44,7 +45,7 @@ export function StateNodeView({
   onHoverEnter,
   onHoverLeave,
 }: Props) {
-  const palette = paletteFor(node);
+  const palette = paletteFor(node, themePalette.node);
   const { radius, strokeWidth, terminalInset, terminalInnerRadius } = geometry.node;
   const { width, height } = position;
   const isTerminal = node.role === "terminal" || node.role === "initial-terminal";
@@ -52,14 +53,14 @@ export function StateNodeView({
   const category = roleCategoryLabel(node);
 
   const borderColor = selected
-    ? workflowPalette.neutrals.slate900
+    ? themeVars.selection
     : palette.border;
   const borderWidth = selected ? strokeWidth + 1 : strokeWidth;
 
   // Inner ring color for terminal/initial nodes — matches SVG viewer decoration
   const innerRingColor = "innerRing" in palette
     ? (palette as { innerRing: string }).innerRing
-    : workflowPalette.neutrals.white75;
+    : themeVars.terminalRing;
 
   return (
     <g
@@ -85,8 +86,8 @@ export function StateNodeView({
             border: `${borderWidth}px solid ${borderColor}`,
             borderRadius: radius,
             boxShadow: selected || highlighted
-              ? "0 2px 4px rgba(15,23,42,0.14)"
-              : "0 1px 2px rgba(15,23,42,0.08)",
+              ? `0 2px 4px ${shadowColor(0.14)}`
+              : `0 1px 2px ${shadowColor(0.08)}`,
             display: "flex",
             flexDirection: "column",
             justifyContent: "center",
@@ -104,7 +105,7 @@ export function StateNodeView({
               inset: terminalInset,
               borderRadius: terminalInnerRadius,
               border: isInitialTerminal
-                ? `1px dashed ${workflowPalette.node.initial.border}`
+                ? `1px dashed ${themePalette.node.initial.border}`
                 : `1px solid ${innerRingColor}`,
               pointerEvents: "none",
             }} />

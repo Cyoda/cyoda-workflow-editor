@@ -1,4 +1,5 @@
-import { radii } from "../style/tokens.js";
+import { scrim, shadowColor } from "@cyoda/workflow-viewer/theme";
+import { colors, radii } from "../style/tokens.js";
 
 export interface VersionSwitchModalProps {
   fromVersion: string;
@@ -20,7 +21,7 @@ export function VersionSwitchModal({
       style={{
         position: "fixed",
         inset: 0,
-        background: "rgba(15,23,42,0.4)",
+        background: scrim,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -30,9 +31,9 @@ export function VersionSwitchModal({
       <div
         data-testid="version-switch-modal"
         style={{
-          background: "white",
+          background: colors.raised,
           borderRadius: 8,
-          boxShadow: "0 8px 24px rgba(15,23,42,0.12)",
+          boxShadow: `0 8px 24px ${shadowColor(0.12)}`,
           maxWidth: 440,
           width: "100%",
           overflow: "hidden",
@@ -44,7 +45,7 @@ export function VersionSwitchModal({
             style={{
               width: 32,
               height: 32,
-              background: "#FEF3C7",
+              background: colors.warningIconBg,
               borderRadius: "50%",
               display: "flex",
               alignItems: "center",
@@ -56,10 +57,10 @@ export function VersionSwitchModal({
             ⚠️
           </div>
           <div>
-            <div style={{ fontWeight: 600, fontSize: 14, color: "#0F172A", marginBottom: 4 }}>
+            <div style={{ fontWeight: 600, fontSize: 14, color: colors.text, marginBottom: 4 }}>
               Switch to {toVersion}?
             </div>
-            <div style={{ color: "#475569", lineHeight: 1.5, fontSize: 13 }}>
+            <div style={{ color: colors.textMuted, lineHeight: 1.5, fontSize: 13 }}>
               Switching to {toVersion} will remove data not supported in that dialect:
             </div>
           </div>
@@ -69,10 +70,10 @@ export function VersionSwitchModal({
           style={{
             margin: "12px 20px 0 64px",
             padding: "10px 12px",
-            background: "#FFF7ED",
-            border: "1px solid #FED7AA",
+            background: colors.cautionBg,
+            border: `1px solid ${colors.cautionBorder}`,
             borderRadius: radii.sm,
-            color: "#9A3412",
+            color: colors.cautionText,
             fontSize: 12,
           }}
         >
@@ -84,7 +85,7 @@ export function VersionSwitchModal({
           </ul>
         </div>
 
-        <div style={{ padding: "10px 20px 0 64px", color: "#64748B", fontSize: 12, lineHeight: 1.5 }}>
+        <div style={{ padding: "10px 20px 0 64px", color: colors.textTertiary, fontSize: 12, lineHeight: 1.5 }}>
           This cannot be undone. You can switch back to {fromVersion} any time, but the removed
           data will not be restored.
         </div>
@@ -95,7 +96,7 @@ export function VersionSwitchModal({
             display: "flex",
             justifyContent: "flex-end",
             gap: 8,
-            borderTop: "1px solid #F1F5F9",
+            borderTop: `1px solid ${colors.hover}`,
             marginTop: 16,
           }}
         >
@@ -105,12 +106,12 @@ export function VersionSwitchModal({
             data-testid="version-switch-cancel"
             style={{
               padding: "7px 16px",
-              background: "white",
-              border: "1px solid #CBD5E1",
+              background: colors.surface,
+              border: `1px solid ${colors.border}`,
               borderRadius: radii.sm,
               fontSize: 13,
               cursor: "pointer",
-              color: "#475569",
+              color: colors.textMuted,
             }}
           >
             Cancel
@@ -121,11 +122,11 @@ export function VersionSwitchModal({
             data-testid="version-switch-confirm"
             style={{
               padding: "7px 16px",
-              background: "#DC2626",
+              background: colors.danger,
               border: "none",
               borderRadius: radii.sm,
               fontSize: 13,
-              color: "white",
+              color: colors.onDanger,
               fontWeight: 500,
               cursor: "pointer",
             }}

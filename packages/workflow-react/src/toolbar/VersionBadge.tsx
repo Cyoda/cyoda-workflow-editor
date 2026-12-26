@@ -1,5 +1,7 @@
+import { shadowColor } from "@cyoda/workflow-viewer/theme";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { themeRootProps, useTheme } from "../style/theme.js";
 import { colors, radii } from "../style/tokens.js";
 
 export interface VersionBadgeProps {
@@ -15,6 +17,7 @@ export function VersionBadge({
   readOnly = false,
   onVersionChange,
 }: VersionBadgeProps) {
+  const { rootStyle } = useTheme();
   const [open, setOpen] = useState(false);
   const [dropdownPos, setDropdownPos] = useState<{ top: number; right: number } | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -61,9 +64,9 @@ export function VersionBadge({
         data-testid="version-badge"
         style={{
           padding: "3px 9px",
-          background: "#F1F5F9",
-          color: colors.textTertiary,
-          border: `1px solid ${colors.borderSubtle}`,
+          background: colors.hover,
+          color: colors.textMuted,
+          border: `1px solid ${colors.divider}`,
           borderRadius: radii.sm,
           fontSize: 12,
           fontWeight: 600,
@@ -78,15 +81,17 @@ export function VersionBadge({
   const dropdown = open && dropdownPos ? createPortal(
     <div
       ref={dropdownRef}
+      {...themeRootProps}
       data-testid="version-dropdown"
       style={{
+        ...rootStyle,
         position: "fixed",
         top: dropdownPos.top,
         right: dropdownPos.right,
-        background: "white",
-        border: "1px solid #E2E8F0",
+        background: colors.raised,
+        border: `1px solid ${colors.divider}`,
         borderRadius: "0 0 6px 6px",
-        boxShadow: "0 4px 12px rgba(15,23,42,0.10)",
+        boxShadow: `0 4px 12px ${shadowColor(0.1)}`,
         minWidth: 200,
         fontSize: 13,
         overflow: "hidden",
@@ -100,8 +105,8 @@ export function VersionBadge({
           fontWeight: 600,
           letterSpacing: "0.06em",
           textTransform: "uppercase",
-          color: "#94A3B8",
-          borderBottom: "1px solid #F1F5F9",
+          color: colors.textTertiary,
+          borderBottom: `1px solid ${colors.hover}`,
         }}
       >
         Dialect version — applies to all workflows
@@ -124,8 +129,8 @@ export function VersionBadge({
               alignItems: "center",
               justifyContent: "space-between",
               padding: "8px 12px",
-              background: isCurrent ? "#EFF6FF" : "white",
-              color: isCurrent ? "#1D4ED8" : "#475569",
+              background: isCurrent ? colors.infoBg : colors.raised,
+              color: isCurrent ? colors.info : colors.textMuted,
               border: "none",
               cursor: isCurrent ? "default" : "pointer",
               fontSize: 13,
@@ -134,7 +139,7 @@ export function VersionBadge({
           >
             <span>
               {v}{" "}
-              <span style={{ fontSize: 11, color: isCurrent ? "#93C5FD" : "#94A3B8" }}>
+              <span style={{ fontSize: 11, color: isCurrent ? colors.info : colors.textTertiary }}>
                 cyoda-go {v}.x
               </span>
             </span>
@@ -142,8 +147,8 @@ export function VersionBadge({
               <span
                 style={{
                   fontSize: 11,
-                  background: "#1D4ED8",
-                  color: "white",
+                  background: colors.info,
+                  color: colors.onInfo,
                   padding: "1px 6px",
                   borderRadius: 3,
                   fontWeight: 600,
@@ -171,9 +176,9 @@ export function VersionBadge({
           alignItems: "center",
           gap: 4,
           padding: "3px 9px",
-          background: open ? "#DBEAFE" : colors.infoBg,
+          background: open ? colors.infoBgStrong : colors.infoBg,
           color: colors.info,
-          border: `1px solid ${open ? colors.infoBorder : "#BFDBFE"}`,
+          border: `1px solid ${open ? colors.infoBorder : colors.infoBorderSoft}`,
           borderRadius: open ? "4px 4px 0 0" : radii.sm,
           fontSize: 12,
           fontWeight: 600,

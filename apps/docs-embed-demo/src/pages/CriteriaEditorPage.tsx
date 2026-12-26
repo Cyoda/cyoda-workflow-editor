@@ -15,6 +15,7 @@ import { fixtureBySlug, fixturesFor } from "../examples/fixtureCatalog.js";
 import { getMonacoRuntime } from "../lib/monacoRuntime.js";
 import { loadFixture, serializeDocument } from "../lib/workflowDemo.js";
 import tradeEntitySample from "../examples/entity/tradeEntity.json";
+import { demoTheme } from "../lib/demoTheme.js";
 
 const ENTITY: EntityIdentity = {
   entityName: "StructuredTrade",
@@ -160,7 +161,7 @@ export function CriteriaEditorPage() {
           </span>
         </div>
         <div className="editor-shell" data-testid="workflow-editor-shell">
-          <WorkflowEditor
+          <WorkflowEditor theme={demoTheme()}
             key={`clean-${selectedFixture.slug}-${docVersion}`}
             document={currentDocument}
             mode="editor"
@@ -272,7 +273,7 @@ export function CriteriaEditorPage() {
           </div>
         </div>
         <div className="editor-shell" data-testid="workflow-editor-shell">
-          <WorkflowEditor
+          <WorkflowEditor theme={demoTheme()}
             key={`${selectedFixture.slug}-${docVersion}`}
             document={currentDocument}
             mode="editor"

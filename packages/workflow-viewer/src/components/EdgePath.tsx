@@ -1,6 +1,7 @@
 import type { TransitionEdge } from "@cyoda/workflow-graph";
-import { laneColor, laneDashArray } from "../theme/lane.js";
-import { geometry, workflowPalette } from "../theme/tokens.js";
+import { laneDashArray, laneKey, type LaneKey } from "../theme/lane.js";
+import { themePalette } from "../theme/theme.js";
+import { geometry } from "../theme/tokens.js";
 import type { EdgeRoute, NodePosition } from "../layout.js";
 
 interface Props {
@@ -12,6 +13,8 @@ interface Props {
   /** SVG path `d` string from the shared orthogonal router — takes priority over computeEdgeGeometry. */
   overridePath?: string;
   targetIsTerminal: boolean;
+  /** Must match the `Defs` of the same SVG. */
+  markerPrefix?: string;
   highlighted: boolean;
   dimmed: boolean;
   selected: boolean;
@@ -130,6 +133,7 @@ export function EdgePath({
   route,
   overridePath,
   targetIsTerminal,
+  markerPrefix,
   highlighted,
   dimmed,
   selected,
@@ -137,7 +141,7 @@ export function EdgePath({
   onHoverEnter,
   onHoverLeave,
 }: Props) {
-  const color = laneColor(edge, { targetIsTerminal });
+  const lane = laneKey(edge, { targetIsTerminal });
   const dash = laneDashArray(edge);
   const d =
     overridePath ??
@@ -170,25 +174,24 @@ export function EdgePath({
       <path
         d={d}
         fill="none"
-        stroke={color}
+        stroke={themePalette.edge[lane]}
         strokeWidth={strokeWidth}
         strokeDasharray={dash}
-        markerEnd={`url(#wf-arrow-${colorKey(color)})`}
+        markerEnd={`url(#${markerId(lane, markerPrefix)})`}
       />
     </g>
   );
 }
 
-/**
- * Lane colours keyed so we can reuse one marker per lane. Must be a valid
- * fragment identifier.
- */
-export function colorKey(color: string): string {
-  return color.replace("#", "").toLowerCase();
-}
+/** The lanes we need arrowhead markers for. */
+export const laneKeys = (Object.keys(themePalette.edge) as Array<keyof typeof themePalette.edge>).filter(
+  (key): key is LaneKey => key !== "arrowhead",
+);
 
 /**
- * The set of lane colours we need arrowhead markers for. Emitted once per
- * SVG instance from `WorkflowViewer`.
+ * Marker ids are global to the page, and a marker takes its colour from the
+ * theme of the SVG that defines it, so each instance has its own prefix.
  */
-export const laneColorSet: string[] = Object.values(workflowPalette.edge);
+export function markerId(lane: LaneKey, prefix = "wf"): string {
+  return `${prefix}-arrow-${lane}`;
+}

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Annotations } from "@cyoda/workflow-core";
 import { JsonMonacoField } from "./JsonMonacoField.js";
 import { annotationsModelUri, parseAnnotationsJson, sameJson } from "./annotationsJson.js";
-import { colors, radii } from "../style/tokens.js";
+import { colors, radii, disabledBtnStyle } from "../style/tokens.js";
 import { useMessages } from "../i18n/context.js";
 
 const pretty = (v: unknown): string => JSON.stringify(v, null, 2);
@@ -126,7 +126,7 @@ function AnnotationsEditor({
           >
             {messages.inspector.annotationsApply}
           </button>
-          <button type="button" onClick={revert} disabled={!canRevert} style={ghostBtn} data-testid="inspector-annotations-revert">
+          <button type="button" onClick={revert} disabled={!canRevert} style={{ ...ghostBtn, ...disabledBtnStyle(!canRevert) }} data-testid="inspector-annotations-revert">
             {messages.inspector.annotationsRevert}
           </button>
           <button type="button" onClick={onRemove} style={dangerBtn} data-testid="inspector-annotations-remove">
@@ -148,9 +148,9 @@ function SectionLabel() {
 }
 
 const sectionStyle: React.CSSProperties = { display: "flex", flexDirection: "column", gap: 8 };
-const ghostBtn: React.CSSProperties = { padding: "6px 10px", background: "white", border: `1px solid ${colors.border}`, borderRadius: radii.sm, fontSize: 12, cursor: "pointer" };
-const primaryBtn: React.CSSProperties = { ...ghostBtn, background: colors.primary, color: "white", borderColor: colors.primary };
+const ghostBtn: React.CSSProperties = { padding: "6px 10px", background: colors.surface, border: `1px solid ${colors.border}`, borderRadius: radii.sm, fontSize: 12, cursor: "pointer" };
+const primaryBtn: React.CSSProperties = { ...ghostBtn, background: colors.accent, color: colors.onAccent, borderColor: colors.accent };
 const disabledBtn: React.CSSProperties = { ...primaryBtn, opacity: 0.5, cursor: "not-allowed" };
-const dangerBtn: React.CSSProperties = { ...ghostBtn, background: colors.dangerBg, borderColor: colors.dangerBorder, color: colors.danger };
+const dangerBtn: React.CSSProperties = { ...ghostBtn, background: colors.dangerBg, borderColor: colors.dangerBorder, color: colors.dangerText };
 const errorStyle: React.CSSProperties = { color: colors.danger, fontSize: 11 };
-const warnStyle: React.CSSProperties = { color: colors.warning, fontSize: 11 };
+const warnStyle: React.CSSProperties = { color: colors.warningText, fontSize: 11 };

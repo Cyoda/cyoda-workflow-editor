@@ -33,7 +33,7 @@ export function LoadNoticesBanner({ notices, onDismiss }: LoadNoticesBannerProps
         background: colors.infoBg,
         border: `1px solid ${colors.infoBorder}`,
         borderRadius: radii.sm,
-        color: colors.textPrimary,
+        color: colors.text,
         fontSize: 12,
       }}
     >

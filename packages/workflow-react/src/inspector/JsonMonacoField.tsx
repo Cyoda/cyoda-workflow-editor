@@ -4,7 +4,9 @@ import type {
   WorkflowJsonEditorInstance,
   WorkflowJsonModelLike,
 } from "@cyoda/workflow-monaco";
-import { useCriterionMonaco } from "./CriterionMonacoContext.js";
+import { defineMonacoTheme, useMonacoTheme } from "../components/monacoTheme.js";
+import { useTheme } from "../style/theme.js";
+import { useCriterionMonaco, useHostMonacoTheme } from "./CriterionMonacoContext.js";
 import { installMonacoCancellationFilter } from "../components/monacoDisposal.js";
 import { useMessages } from "../i18n/context.js";
 import { colors, fonts, radii, ghostBtnStyle } from "../style/tokens.js";
@@ -40,17 +42,18 @@ export function JsonMonacoField(props: JsonMonacoFieldProps) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-      <div style={{ display: "flex", justifyContent: "flex-end" }}>
-        <button
-          type="button"
-          onClick={onFormat}
-          disabled={props.disabled}
-          data-testid={`${props.testId}-format`}
-          style={{ ...ghostBtnStyle, fontSize: 11, padding: "2px 8px" }}
-        >
-          {messages.inspector.format}
-        </button>
-      </div>
+      {!props.disabled && (
+        <div style={{ display: "flex", justifyContent: "flex-end" }}>
+          <button
+            type="button"
+            onClick={onFormat}
+            data-testid={`${props.testId}-format`}
+            style={{ ...ghostBtnStyle, fontSize: 11, padding: "2px 8px" }}
+          >
+            {messages.inspector.format}
+          </button>
+        </div>
+      )}
       {monaco ? (
         <MonacoPane {...props} monaco={monaco} />
       ) : (
@@ -105,6 +108,9 @@ function MonacoPane({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const editorRef = useRef<WorkflowJsonEditorInstance | null>(null);
   const modelRef = useRef<WorkflowJsonModelLike | null>(null);
+  const { theme } = useTheme();
+  const hostTheme = useHostMonacoTheme();
+  useMonacoTheme(monaco, theme, hostTheme);
 
   useEffect(() => {
     if (!containerRef.current || editorRef.current) return;
@@ -118,7 +124,7 @@ function MonacoPane({
       fontSize: 13,
       tabSize: 2,
       scrollBeyondLastLine: false,
-      theme: "vs",
+      theme: hostTheme ?? defineMonacoTheme(monaco, theme),
       readOnly: disabled,
     });
     editorRef.current = editor;

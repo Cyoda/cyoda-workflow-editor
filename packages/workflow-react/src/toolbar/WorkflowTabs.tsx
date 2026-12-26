@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Workflow } from "@cyoda/workflow-core";
 import { useMessages } from "../i18n/context.js";
 import { VersionBadge } from "./VersionBadge.js";
+import { colors } from "../style/tokens.js";
 
 export interface WorkflowTabsProps {
   workflows: Workflow[];
@@ -69,8 +70,8 @@ export function WorkflowTabs({
         gap: 4,
         padding: "0 12px",
         height: 36,
-        borderBottom: "1px solid #E2E8F0",
-        background: "#F8FAFC",
+        borderBottom: `1px solid ${colors.divider}`,
+        background: colors.surfaceMuted,
         overflowX: "auto",
       }}
       data-testid="workflow-tabs"
@@ -85,8 +86,8 @@ export function WorkflowTabs({
               display: "flex",
               alignItems: "center",
               borderRadius: 4,
-              border: `1px solid ${active ? "#0F172A" : "#CBD5E1"}`,
-              background: active ? "white" : "transparent",
+              border: `1px solid ${active ? colors.selection : colors.border}`,
+              background: active ? colors.surface : "transparent",
             }}
           >
             {isEditing ? (
@@ -105,10 +106,10 @@ export function WorkflowTabs({
                   fontSize: 13,
                   fontWeight: 600,
                   border: "none",
-                  outline: "2px solid #0F172A",
+                  outline: `2px solid ${colors.focus}`,
                   outlineOffset: -2,
                   borderRadius: 3,
-                  background: "white",
+                  background: colors.surface,
                   minWidth: 60,
                   width: Math.max(60, draftName.length * 8),
                 }}
@@ -140,7 +141,7 @@ export function WorkflowTabs({
                   padding: "0 8px",
                   background: "transparent",
                   border: "none",
-                  color: "#64748B",
+                  color: colors.textTertiary,
                   cursor: "pointer",
                   fontSize: 14,
                 }}
@@ -162,9 +163,9 @@ export function WorkflowTabs({
             alignItems: "center",
             gap: 5,
             padding: "4px 10px",
-            background: "white",
-            color: "#2563EB",
-            border: "1px solid #2563EB",
+            background: colors.surface,
+            color: colors.accent,
+            border: `1px solid ${colors.accent}`,
             borderRadius: 5,
             fontSize: 13,
             fontWeight: 500,

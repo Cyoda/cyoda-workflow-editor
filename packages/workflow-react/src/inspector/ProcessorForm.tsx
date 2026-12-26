@@ -10,7 +10,7 @@ import {
 } from "@cyoda/workflow-core";
 import { useMessages } from "../i18n/context.js";
 import { normalizeTags } from "./tags.js";
-import { colors, radii } from "../style/tokens.js";
+import { colors, radii, disabledBtnStyle } from "../style/tokens.js";
 import { CustomSelectInput } from "./fields.js";
 import { ModalFrame } from "../modals/DeleteStateModal.js";
 import { AnnotationsField } from "./AnnotationsField.js";
@@ -557,52 +557,54 @@ export function ProcessorForm({
 
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
         <button type="button" onClick={() => setModalOpen(true)} style={ghostBtn}>
-          Edit
+          {disabled ? "View" : "Edit"}
         </button>
-        <button
-          type="button"
-          disabled={disabled || processorIndex === 0}
-          onClick={() =>
-            onDispatch({
-              op: "reorderProcessor",
-              transitionUuid,
-              processorUuid,
-              toIndex: processorIndex - 1,
-            })
-          }
-          style={ghostBtn}
-        >
-          {messages.inspector.moveUp}
-        </button>
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={() =>
-            onDispatch({
-              op: "reorderProcessor",
-              transitionUuid,
-              processorUuid,
-              toIndex: processorIndex + 1,
-            })
-          }
-          style={ghostBtn}
-        >
-          {messages.inspector.moveDown}
-        </button>
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={() => onDispatch({ op: "removeProcessor", processorUuid })}
-          style={dangerBtn}
-          data-testid="inspector-processor-delete"
-        >
-          {messages.inspector.removeProcessor}
-        </button>
+        {!disabled && (
+          <>
+            <button
+              type="button"
+              disabled={processorIndex === 0}
+              onClick={() =>
+                onDispatch({
+                  op: "reorderProcessor",
+                  transitionUuid,
+                  processorUuid,
+                  toIndex: processorIndex - 1,
+                })
+              }
+              style={{ ...ghostBtn, ...disabledBtnStyle(processorIndex === 0) }}
+            >
+              {messages.inspector.moveUp}
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onDispatch({
+                  op: "reorderProcessor",
+                  transitionUuid,
+                  processorUuid,
+                  toIndex: processorIndex + 1,
+                })
+              }
+              style={ghostBtn}
+            >
+              {messages.inspector.moveDown}
+            </button>
+            <button
+              type="button"
+              onClick={() => onDispatch({ op: "removeProcessor", processorUuid })}
+              style={dangerBtn}
+              data-testid="inspector-processor-delete"
+            >
+              {messages.inspector.removeProcessor}
+            </button>
+          </>
+        )}
       </div>
 
       {modalOpen && (
         <ProcessorEditorModal
-          title={`Edit ${processor.name}`}
+          title={`${disabled ? "View" : "Edit"} ${processor.name}`}
           initialProcessor={processor}
           existingNames={(transition.processors ?? [])
             .filter((_p, index) => index !== processorIndex)
@@ -634,7 +636,7 @@ const inputStyle = {
   fontSize: 13,
   border: `1px solid ${colors.border}`,
   borderRadius: radii.sm,
-  background: "white",
+  background: colors.surface,
 };
 
 const disabledInputStyle = {
@@ -667,7 +669,7 @@ const errorStyle = {
   border: `1px solid ${colors.dangerBorder}`,
   background: colors.dangerBg,
   borderRadius: radii.md,
-  color: colors.danger,
+  color: colors.dangerText,
   fontSize: 12,
 };
 
@@ -676,13 +678,13 @@ const warningStyle = {
   border: `1px solid ${colors.warningBorder}`,
   background: colors.warningBg,
   borderRadius: radii.md,
-  color: colors.warning,
+  color: colors.warningText,
   fontSize: 12,
 };
 
 const ghostBtn = {
   padding: "6px 10px",
-  background: "white",
+  background: colors.surface,
   border: `1px solid ${colors.border}`,
   borderRadius: radii.sm,
   fontSize: 12,
@@ -691,9 +693,9 @@ const ghostBtn = {
 
 const primaryBtn = {
   ...ghostBtn,
-  background: colors.primary,
-  color: "white",
-  borderColor: colors.primary,
+  background: colors.accent,
+  color: colors.onAccent,
+  borderColor: colors.accent,
 };
 
 const disabledPrimaryBtn = {
@@ -706,14 +708,14 @@ const dangerBtn = {
   ...ghostBtn,
   background: colors.dangerBg,
   borderColor: colors.dangerBorder,
-  color: colors.danger,
+  color: colors.dangerText,
 };
 
 const chipStyle = {
   fontSize: 11,
   padding: "2px 6px",
   borderRadius: radii.pill,
-  background: colors.borderSubtle,
+  background: colors.divider,
   color: colors.textSecondary,
   // No textTransform: a preserved type (e.g. "EXTERNAL") must render exactly
   // as stored — lowercasing it here would misrepresent the value elsewhere in
@@ -727,5 +729,5 @@ const summaryCardStyle = {
   padding: 10,
   border: `1px solid ${colors.border}`,
   borderRadius: radii.md,
-  background: "white",
+  background: colors.surface,
 };
