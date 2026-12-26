@@ -546,3 +546,84 @@ test.describe('WorkflowEditor mode="inspect" (#42)', () => {
     expect(await offset()).toEqual(before);
   });
 });
+
+test.describe("state overlays and onSelectionChange (#77)", () => {
+  for (const mode of ["viewer", "inspect", "editor"]) {
+    test(`${mode} mode shows live overlays and reports click and keyboard selection`, async ({ page }) => {
+      const errors = collectErrors(page);
+      await page.goto("/editor");
+      await page.getByTestId("editor-mode-select").selectOption(mode);
+      const editor = page.getByTestId("workflow-editor");
+      const nodes = editor.locator(".react-flow__node");
+      await expect(nodes.first()).toBeVisible();
+      await page.getByTestId("workflow-editor-shell").scrollIntoViewIfNeeded();
+      const toggle = page.getByTestId("editor-overlays-toggle");
+      const reported = page.getByTestId("editor-selection");
+      const labels = editor.locator('[data-testid^="rf-state-"][data-testid$="-label"]');
+      const geometry = () =>
+        editor.evaluate((el) => ({
+          viewport: el.querySelector<HTMLElement>(".react-flow__viewport")!.style.transform,
+          nodes: [...el.querySelectorAll<HTMLElement>(".react-flow__node")].map((n) => [
+            n.style.transform,
+            n.offsetWidth,
+            n.offsetHeight,
+          ]),
+        }));
+      // Let the initial layout and fit settle.
+      let before = await geometry();
+      await expect
+        .poll(async () => {
+          const last = JSON.stringify(before);
+          before = await geometry();
+          return JSON.stringify(before) === last;
+        }, { intervals: [300] })
+        .toBe(true);
+
+      // Overlays appear after mount without moving or resizing anything.
+      await expect(labels).toHaveCount(0);
+      await toggle.dispatchEvent("click");
+      await expect(labels).toHaveCount(await nodes.count());
+      await page.waitForTimeout(300);
+      expect(await geometry()).toEqual(before);
+
+      // The widest label is not cut off, and stays inside its node.
+      const wide = labels.filter({ hasText: "1,234,567" });
+      expect(
+        await wide.evaluate((el) => {
+          const label = el.getBoundingClientRect();
+          const node = el.closest(".react-flow__node")!.getBoundingClientRect();
+          return {
+            cutOff: el.scrollWidth > el.clientWidth,
+            inside:
+              label.left >= node.left &&
+              label.right <= node.right &&
+              label.top >= node.top &&
+              label.bottom <= node.bottom,
+          };
+        }),
+      ).toEqual({ cutOff: false, inside: true });
+
+      // The focusable node announces the mark and the count.
+      const marked = editor.getByRole("button", { name: /state: .+, Current state, 12 entities$/ });
+      await expect(marked).toHaveCount(1);
+
+      // Keyboard and click report the same selection.
+      await marked.focus();
+      await page.keyboard.press("Enter");
+      await expect(reported).toHaveText(/^state .+/);
+      await expect(page.getByTestId("inspector")).toBeVisible();
+      const byKeyboard = (await reported.textContent())!;
+      await page.keyboard.press("Escape");
+      await expect(reported).toHaveText("nothing");
+      await marked.click();
+      await expect(reported).toHaveText(byKeyboard);
+
+      // Overlays going away leave the selection alone.
+      await toggle.dispatchEvent("click");
+      await expect(labels).toHaveCount(0);
+      await expect(reported).toHaveText(byKeyboard);
+      await expect(editor.locator(".react-flow__node.selected")).toHaveCount(1);
+      expect(errors, errors.join("\n")).toEqual([]);
+    });
+  }
+});

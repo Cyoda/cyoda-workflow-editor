@@ -141,6 +141,18 @@ describe("shortcuts while a modal dialog is open (#32)", () => {
     },
   );
 
+  it("Backspace on a modal button does not reach the browser, which may navigate back", () => {
+    renderWithSelectedTransition();
+    fireEvent.click(screen.getByTestId("inspector-add-processor"));
+    const modal = within(screen.getByTestId("processor-editor-modal"));
+    // fireEvent returns false when the default action was prevented.
+    expect(fireEvent.keyDown(modal.getByRole("button", { name: "Cancel" }), { key: "Backspace" })).toBe(false);
+    // Focus falls to the body after a click on the modal's empty space.
+    expect(fireEvent.keyDown(document.body, { key: "Backspace" })).toBe(false);
+    // Text fields keep their Backspace.
+    expect(fireEvent.keyDown(modal.getAllByRole("textbox")[0]!, { key: "Backspace" })).toBe(true);
+  });
+
   it("does not open Add State from a button in the processor modal", () => {
     renderWithSelectedTransition();
     fireEvent.click(screen.getByTestId("inspector-add-processor"));
