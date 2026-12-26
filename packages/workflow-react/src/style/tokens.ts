@@ -23,6 +23,16 @@ export const colors = {
   infoBorder: "#93C5FD",
 };
 
+/**
+ * For the root of every light surface that can sit directly in a host's page:
+ * keeps a dark host's text colour, and its `color-scheme` defaults for form
+ * controls, from turning our text white on white.
+ */
+export const lightSurface = {
+  color: colors.textPrimary,
+  colorScheme: "light",
+} satisfies CSSProperties;
+
 export const radii = { sm: 4, md: 6, lg: 8, pill: 999 };
 
 export const fonts = {
