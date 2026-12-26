@@ -1,5 +1,74 @@
 # @cyoda/workflow-react
 
+## 0.8.0
+
+### Minor Changes
+
+- b02d2fa: Dark theme, and host colours (#106).
+
+  - New `theme` prop on `WorkflowEditor`, `WorkflowViewer`, `SaveConfirmModal` and
+    `ConflictBanner`: `"light"` (default), `"dark"`, or `{ base, colors }` to
+    replace any of 24 colours. It can change after mount without resetting layout,
+    viewport or selection. The JSON editor follows it, unless the host sets
+    `jsonEditor.editorOptions.theme`.
+  - New type exports `WorkflowTheme`, `WorkflowThemeBase` and
+    `WorkflowThemeColors`. `WorkflowJsonMonacoRuntime` has optional `defineTheme`
+    and `setTheme`.
+  - States now show a keyboard focus ring, and controls use the same ring.
+  - A selected state with an error or warning now shows that it is selected, and
+    states with an issue have a small icon. New messages: `canvas.stateErrors` and
+    `canvas.stateWarnings`.
+  - Warning text, error text on a tint and the version badge are slightly darker
+    in the light theme, to meet WCAG AA.
+
+- b24d5f7: Let the host show runtime facts on states and follow the selection (#77).
+
+  - New `stateOverlays` prop, keyed by workflow name and state code: a short
+    `label` (such as an entity count) and a `marked` flag (such as "the entity is
+    here now"), each with accessible text that doubles as the tooltip. Overlays
+    work in every mode, are live after mount, and never change node sizes, the
+    layout, the viewport or the selection. New `StateOverlay` and `StateOverlays`
+    type exports.
+  - New `onSelectionChange` prop, called with the `Selection` on every selection
+    and with `null` when it is cleared.
+  - `Enter` / `Space` on a focused state or transition now selects it like a
+    click, in every mode, and so opens the inspector. Before, the key press never
+    reached the editor.
+  - New messages: `canvas.markedState` and `help.shortcutSelect`.
+
+### Patch Changes
+
+- 73c49da: Keep text readable inside a dark host app, and give transitions a readable
+  accessible name.
+
+  - The editor, its dialogs, `ConflictBanner` and the version dropdown now set
+    their own text colour and `color-scheme: light`. Before, inputs, tabs and
+    several buttons took the host's text colour or its dark form-control defaults
+    and showed white text on a white background.
+  - Screen readers now announce a transition as "Transition settle, from open to
+    paid" instead of by its internal state ids. Translatable through the new
+    message `canvas.transitionName`.
+
+- 8e56638: In the locked modes (`inspect` and `viewer`), nothing looks editable any more.
+
+  - The inspector no longer shows buttons that only edit: delete, move, add,
+    duplicate and format. Before, they were disabled but looked clickable.
+  - Locked text fields in the inspector now look locked.
+  - The help dialog lists only the shortcuts and tips that work in the current
+    mode, and Save only when the host passes `onSave`. New message:
+    `help.tipSelectReadOnly`.
+  - In every mode, disabled Save, Revert and "Move up" buttons now look disabled.
+
+- 6f5107a: Suspend the canvas keyboard shortcuts while any modal dialog is open (#32).
+  Before, the editor checked a fixed list of its own dialogs, which missed the
+  processor editor: with one of its buttons focused, `Delete` or `Backspace`
+  removed the transition behind it, and `A` opened "Add State". The check now
+  looks for an open `aria-modal` dialog on the page, so it also covers the host's
+  own modals. An editor embedded inside a host modal keeps its shortcuts.
+- Updated dependencies [b02d2fa]
+  - @cyoda/workflow-viewer@0.6.0
+  - @cyoda/workflow-monaco@0.4.0
+
 ## 0.7.0
 
 ### Minor Changes
