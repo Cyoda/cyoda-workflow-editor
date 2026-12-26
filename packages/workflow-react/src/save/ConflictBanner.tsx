@@ -1,5 +1,5 @@
 import { useMessages } from "../i18n/context.js";
-import { colors, radii } from "../style/tokens.js";
+import { colors, lightSurface, radii } from "../style/tokens.js";
 
 export interface ConflictBannerProps {
   onReload: () => void;
@@ -15,6 +15,7 @@ export function ConflictBanner({ onReload, onForceOverwrite }: ConflictBannerPro
   return (
     <div
       style={{
+        ...lightSurface,
         padding: "10px 14px",
         background: colors.warningBg,
         borderBottom: `1px solid ${colors.warning}`,

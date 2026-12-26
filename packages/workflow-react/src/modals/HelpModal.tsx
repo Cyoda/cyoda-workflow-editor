@@ -56,6 +56,7 @@ export function HelpModal({ onCancel }: HelpModalProps) {
             <ShortcutRow keys="Ctrl/⌘ Z" label={h.shortcutUndo} />
             <ShortcutRow keys="Ctrl/⌘ ⇧ Z" label={h.shortcutRedo} />
             <ShortcutRow keys="Ctrl/⌘ S" label={h.shortcutSave} />
+            <ShortcutRow keys="Enter" label={h.shortcutSelect} />
             <ShortcutRow keys="Delete" label={h.shortcutDelete} />
             <ShortcutRow keys="Esc" label={h.shortcutEscape} />
           </Section>

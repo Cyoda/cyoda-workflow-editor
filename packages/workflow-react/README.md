@@ -67,6 +67,8 @@ export function App() {
 |---|---|---|---|
 | `document` | `WorkflowEditorDocument` | required | From `parseImportPayload`. |
 | `mode` | `"viewer" \| "inspect" \| "playground" \| "editor"` | `"editor"` | See [Modes](#modes). |
+| `stateOverlays` | `StateOverlays` | – | Labels and marks to show on states. Live: see [State overlays](#state-overlays). |
+| `onSelectionChange` | `(selection: Selection) => void` | – | Fires on every selection by click or keyboard, and with `null` when cleared. See [Following the selection](#following-the-selection). |
 | `messages` | `PartialMessages` | English | i18n overrides. |
 | `layoutOptions` | `LayoutOptions` | – | ELK preset and orientation. |
 | `chrome` | `ChromeOptions` | all true | Toggle toolbar / tabs / inspector / minimap / controls. |
@@ -79,7 +81,6 @@ export function App() {
 | `jsonEditorPlacement` | `"tab" \| "split"` | `"tab"` | Renders JSON as a tab or alongside the graph. |
 | `jsonEditor` | `WorkflowJsonEditorConfig \| null` | `null` | Host-supplied Monaco runtime/config. Pass `monaco` here to enable editing. |
 | `onJsonStatusChange` | `(status: JsonEditStatus) => void` | – | Reports JSON parse/schema/apply state for host UX. |
-| `hintProvider` | `EntityFieldHintProvider` | – | Optional model-schema autocomplete source for criterion `jsonPath` inputs. Omit for plain free-text `jsonPath` fields. |
 | `developerMode` | `boolean` | `false` | Show developer-oriented affordances (raw JSON tab in the inspector). Defaults to `false`. Opt in to restore the JSON tab for developer/admin surfaces. |
 
 ## Modes
@@ -105,6 +106,55 @@ editor (for example with a `key` that includes the mode).
   criteria and processors without changing them.
 - `"playground"` currently behaves exactly like `"editor"`. It is not a
   read-only mode: use `"inspect"` or `"viewer"` for that.
+
+## State overlays
+
+`stateOverlays` shows runtime facts on the diagram without touching the workflow
+definition. It is keyed by workflow name, then by state code, and works in every
+mode.
+
+```tsx
+<WorkflowEditor
+  document={document}
+  mode="inspect"
+  stateOverlays={{
+    "pledge-lifecycle": {
+      submitted: { label: "640", labelDescription: "640 entities" },
+      pending_approval: { marked: true, markedLabel: "Current state" },
+    },
+  }}
+/>
+```
+
+| Field | Notes |
+|---|---|
+| `label` | Short text on the node. Text wider than the node is cut off with an ellipsis. |
+| `labelDescription` | Tooltip, and what a screen reader hears instead of the bare label. Defaults to `label`. |
+| `marked` | Draws an outline and a pin icon on the node. |
+| `markedLabel` | Tooltip and accessible text for the mark. Defaults to the `canvas.markedState` message ("Marked"). |
+
+Unlike `document`, which only seeds the editor on mount, overlays are live: pass
+a new object whenever the data changes. Updates keep node sizes, positions, zoom
+and selection. Workflows and states that the document does not contain are
+ignored.
+
+## Following the selection
+
+`onSelectionChange` reports what the user selected: a state, a transition, the
+workflow, an item inside them (`processor`, `criterion`), or `null` when the
+selection is cleared. Clicks and `Enter` / `Space` on a focused state or
+transition report the same value. The inspector still opens as usual; pass
+`chrome={{ inspector: false }}` if the host shows its own panel.
+
+```tsx
+onSelectionChange={(selection) => {
+  if (selection?.kind === "state") showEntities(selection.workflow, selection.stateCode);
+}}
+```
+
+It is not called on mount. Selecting the same item again reports it again. A
+transition is identified by `transitionUuid`; look it up in
+`document.meta.ids.transitions`.
 
 ## JSON editor
 
@@ -161,6 +211,7 @@ export function App() {
 
 | Key | Action |
 |---|---|
+| `Enter` / `Space` | Select the focused state or transition |
 | `A` | Add state |
 | `L` | Auto layout |
 | `Shift+L` | Reset layout |

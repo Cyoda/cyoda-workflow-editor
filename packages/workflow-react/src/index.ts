@@ -14,6 +14,7 @@ export type {
 } from "./components/WorkflowJsonEditor.js";
 export type { LayoutOptions, LayoutPreset, PinnedNode } from "@cyoda/workflow-layout";
 export type { EditorMode, Selection } from "./state/types.js";
+export type { StateOverlay, StateOverlays } from "./components/StateOverlaysContext.js";
 export { defaultMessages } from "./i18n/en.js";
 export { I18nContext, useMessages, mergeMessages } from "./i18n/context.js";
 export type { PartialMessages } from "./i18n/context.js";

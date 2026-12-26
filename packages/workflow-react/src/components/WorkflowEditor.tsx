@@ -29,10 +29,12 @@ import {
   mergeMessages,
   type PartialMessages,
 } from "../i18n/context.js";
+import { lightSurface } from "../style/tokens.js";
 import { useEditorStore } from "../state/store.js";
 import { deriveFromDocument } from "../state/derive.js";
 import { isDefinitionLocked, isLayoutEditable, type EditorMode, type Selection } from "../state/types.js";
 import { Canvas } from "./Canvas.js";
+import type { StateOverlays } from "./StateOverlaysContext.js";
 import { resolveConnection, type PendingConnect } from "./resolveConnection.js";
 import { Inspector } from "../inspector/Inspector.js";
 import { InspectorFrame } from "../inspector/InspectorFrame.js";
@@ -83,6 +85,22 @@ export interface WorkflowEditorProps {
   layoutOptions?: LayoutOptions;
   /** Selectively suppress editor chrome for compact embed scenarios. */
   chrome?: ChromeOptions;
+  /**
+   * Runtime facts to show on the diagram, keyed by workflow name and then by
+   * state code: a short label (such as an entity count) and a mark (such as
+   * "the entity is here now"). They never change the workflow definition, work
+   * in every mode, and unlike `document` they are live: pass a new object to
+   * update them. Node sizes, layout, viewport and selection are not affected.
+   * Workflows and states the document does not contain are ignored.
+   */
+  stateOverlays?: StateOverlays;
+  /**
+   * Called whenever the user selects something, by click or by keyboard, and
+   * with `null` when the selection is cleared. Not called on mount. Selecting
+   * the already-selected item again reports it again, so a host can use this to
+   * reopen a panel. The inspector still opens as usual.
+   */
+  onSelectionChange?: (selection: Selection) => void;
   onChange?: (doc: WorkflowEditorDocument) => void;
   onSave?: (doc: WorkflowEditorDocument) => void;
   showSaveButton?: boolean;
@@ -200,6 +218,19 @@ function isTypingTarget(target: EventTarget | null): boolean {
   return target.closest('[role="textbox"], .monaco-editor') !== null;
 }
 
+/**
+ * True while a modal dialog is open over the editor. Read from the DOM rather
+ * than from a list of the shell's own modals, so that modals owned by a subtree
+ * (the processor editor), by the host, and any added later are covered without
+ * registering. A dialog that contains the editor does not count: a host may
+ * embed the whole editor in one. Nor does a closed one that stays mounted.
+ */
+function isModalOpen(editor: HTMLElement | null): boolean {
+  return Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"]')).some(
+    (dialog) => !dialog.contains(editor) && !dialog.closest('[hidden], [aria-hidden="true"]'),
+  );
+}
+
 function defaultNewWorkflow(existing: string[], cyodaVersion: CyodaSchemaVersion): Workflow {
   let n = existing.length + 1;
   while (existing.includes(`workflow${n}`)) n++;
@@ -221,6 +252,8 @@ export function WorkflowEditor({
   messages,
   layoutOptions,
   chrome,
+  stateOverlays,
+  onSelectionChange,
   onChange,
   onSave,
   showSaveButton = true,
@@ -322,6 +355,16 @@ export function WorkflowEditor({
   useEffect(() => {
     selectionRef.current = state.selection;
   }, [state.selection]);
+
+  // Report by identity: every user selection creates a new object (so
+  // re-selecting reports again), while edits that leave the selection alone keep
+  // the old one. The ref keeps mount and a new callback from reporting.
+  const reportedSelectionRef = useRef<Selection>(state.selection);
+  useEffect(() => {
+    if (reportedSelectionRef.current === state.selection) return;
+    reportedSelectionRef.current = state.selection;
+    onSelectionChange?.(state.selection);
+  }, [state.selection, onSelectionChange]);
 
   useEffect(() => {
     documentStateRef.current = state.document;
@@ -834,11 +877,9 @@ export function WorkflowEditor({
     [pendingAddState, state.activeWorkflow, actions],
   );
 
-  const anyModalOpen = pendingDelete !== null || pendingConnect !== null || pendingAddState !== null || helpOpen;
-
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
-      if (anyModalOpen) return;
+      if (isModalOpen(editorContainerRef.current)) return;
       if (isTypingTarget(e.target)) return;
       const mod = e.ctrlKey || e.metaKey;
       if (mod && (e.key === "z" || e.key === "Z") && !e.shiftKey) {
@@ -882,7 +923,6 @@ export function WorkflowEditor({
       }
     },
     [
-      anyModalOpen,
       readOnly,
       layoutEditable,
       state.undoStack.length,
@@ -900,7 +940,13 @@ export function WorkflowEditor({
 
   const handleDeleteKeyDownCapture = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
-      if (anyModalOpen || readOnly || isTypingTarget(e.target)) return;
+      if (isTypingTarget(e.target)) return;
+      if (isModalOpen(editorContainerRef.current)) {
+        // Some browsers go back a page on Backspace, losing the modal's draft.
+        if (e.key === "Backspace") e.preventDefault();
+        return;
+      }
+      if (readOnly) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key !== "Backspace" && e.key !== "Delete") return;
 
@@ -917,12 +963,18 @@ export function WorkflowEditor({
         dispatch({ op: "removeTransition", transitionUuid: selection.transitionUuid });
       }
     },
-    [anyModalOpen, readOnly, state.selection],
+    [readOnly, state.selection],
   );
 
   useEffect(() => {
     const handleDocumentDeleteKeyDown = (event: KeyboardEvent) => {
-      if (anyModalOpen || readOnly || isTypingTarget(event.target)) return;
+      if (isTypingTarget(event.target)) return;
+      if (isModalOpen(editorContainerRef.current)) {
+        // Focus falls to the body after a click on the modal's empty space.
+        if (event.key === "Backspace" && event.target === document.body) event.preventDefault();
+        return;
+      }
+      if (readOnly) return;
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       if (event.key !== "Backspace" && event.key !== "Delete") return;
 
@@ -944,7 +996,7 @@ export function WorkflowEditor({
     return () => {
       document.removeEventListener("keydown", handleDocumentDeleteKeyDown, true);
     };
-  }, [anyModalOpen, readOnly, dispatch]);
+  }, [readOnly, dispatch]);
 
   const pendingConnectState = useMemo(() => {
     if (!pendingConnect) return null;
@@ -1011,9 +1063,9 @@ export function WorkflowEditor({
   );
 
   const handlePaneDoubleClick = useCallback((x: number, y: number) => {
-    if (readOnly || anyModalOpen) return;
+    if (readOnly || isModalOpen(editorContainerRef.current)) return;
     openAddStateModal({ x, y });
-  }, [anyModalOpen, openAddStateModal, readOnly]);
+  }, [openAddStateModal, readOnly]);
 
   const graphPane = (
     <div
@@ -1026,6 +1078,7 @@ export function WorkflowEditor({
         issues={derived.issues}
         activeWorkflow={state.activeWorkflow}
         selection={state.selection}
+        stateOverlays={stateOverlays}
         layoutOptions={effectiveLayoutOptions}
         savedViewport={savedViewport}
         transitionPositions={transitionPositions}
@@ -1036,12 +1089,12 @@ export function WorkflowEditor({
         onConnect={handleConnect}
         onReconnect={handleReconnect}
         onNodesDelete={(nodes) => {
-          if (readOnly || anyModalOpen) return;
+          if (readOnly || isModalOpen(editorContainerRef.current)) return;
           const node = nodes[0]?.data?.node;
           if (node) requestDeleteState(node.workflow, node.stateCode);
         }}
         onEdgesDelete={(edges) => {
-          if (readOnly || anyModalOpen) return;
+          if (readOnly || isModalOpen(editorContainerRef.current)) return;
           const edge = edges[0];
           if (edge) dispatch({ op: "removeTransition", transitionUuid: edge.id });
         }}
@@ -1150,6 +1203,7 @@ export function WorkflowEditor({
             '-apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif',
           outline: "none",
           background: "white",
+          ...lightSurface,
           ...(layout === "fullWidth" ? { width: "100%", minHeight: 0 } : null),
           ...(isFullscreen ? { position: "fixed", inset: 0, zIndex: 9999, height: "100vh", width: "100vw" } : null),
         }}

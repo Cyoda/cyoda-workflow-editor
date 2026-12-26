@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { WorkflowEditorDocument } from "@cyoda/workflow-core";
 import { useMessages } from "../i18n/context.js";
-import { colors, fonts, radii } from "../style/tokens.js";
+import { colors, fonts, lightSurface, radii } from "../style/tokens.js";
 
 export interface DeleteStateModalProps {
   document: WorkflowEditorDocument;
@@ -127,7 +127,7 @@ export function ModalFrame({
           boxShadow: "0 10px 30px rgba(15,23,42,0.25)",
           outline: "none",
           fontFamily: fonts.sans,
-          color: colors.textPrimary,
+          ...lightSurface,
         }}
         data-testid="modal-frame"
       >

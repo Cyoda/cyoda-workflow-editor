@@ -1,7 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
-  "baseBranches": ["staging"],
+  "baseBranchPatterns": ["staging"],
   "labels": ["dependencies"],
 
   "dependencyDashboard": true,
@@ -12,6 +12,45 @@
   "internalChecksFilter": "strict",
 
   "lockFileMaintenance": { "enabled": false },
+
+  "packageRules": [
+    {
+      "description": "One monthly PR, opened without a dashboard tick, for minor/patch updates of tools that never reach the published packages. Majors, and everything that affects what we ship (typescript, tsup and runtime dependencies), stay separate.",
+      "matchManagers": ["npm"],
+      "matchPackageNames": [
+        "@changesets/cli",
+        "@eslint/js",
+        "@playwright/test",
+        "@testing-library/**",
+        "@types/node",
+        "@typescript-eslint/**",
+        "@vitejs/plugin-react",
+        "@vitest/**",
+        "eslint",
+        "fast-check",
+        "jsdom",
+        "prettier",
+        "typescript-eslint",
+        "vite",
+        "vitest"
+      ],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "dev tools (non-major)",
+      "groupSlug": "dev-tools",
+      "dependencyDashboardApproval": false,
+      "schedule": ["* * 1-7 * *"]
+    },
+    {
+      "description": "One monthly PR, opened without a dashboard tick, for minor/patch updates of GitHub Actions. Majors stay separate.",
+      "matchManagers": ["github-actions"],
+      "matchDepTypes": ["action"],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pinDigest"],
+      "groupName": "github actions (non-major)",
+      "groupSlug": "github-actions",
+      "dependencyDashboardApproval": false,
+      "schedule": ["* * 1-7 * *"]
+    }
+  ],
 
   "osvVulnerabilityAlerts": true,
   "vulnerabilityAlerts": {

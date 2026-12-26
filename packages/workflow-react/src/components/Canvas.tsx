@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
 import {
   applyNodeChanges,
   Background,
@@ -32,7 +32,9 @@ import { ArrowMarkers } from "./ArrowMarkers.js";
 import { RfStateNode, type RfStateNodeData } from "./RfStateNode.js";
 import { RfTransitionEdge, type RfEdgeData } from "./RfTransitionEdge.js";
 import { HoverContext, computeHighlightSet } from "./HoverContext.js";
+import { StateOverlaysContext, type StateOverlays } from "./StateOverlaysContext.js";
 import { findNonOverlappingCenter, type Rect } from "./newStatePosition.js";
+import { useMessages } from "../i18n/context.js";
 import { orthogonalEdgePath } from "../routing/orthogonal.js";
 import { badgesFor } from "@cyoda/workflow-viewer/theme";
 import type { Selection } from "../state/types.js";
@@ -46,6 +48,8 @@ export interface CanvasProps {
   issues: ValidationIssue[];
   activeWorkflow: string | null;
   selection: Selection;
+  /** Host-supplied runtime facts to show on the state nodes. */
+  stateOverlays?: StateOverlays;
   layoutOptions?: LayoutOptions;
   savedViewport?: Viewport;
   onSelectionChange: (sel: Selection) => void;
@@ -229,6 +233,14 @@ function distributeLabels(
   return offsets;
 }
 
+/** Fills all placeholders in one pass, so a name containing one is left alone. */
+function transitionAccessibleName(
+  template: string,
+  values: { name: string; from: string; to: string },
+): string {
+  return template.replace(/\{(name|from|to)\}/g, (_, key: keyof typeof values) => values[key]);
+}
+
 function toRfEdges(
   graph: GraphDocument,
   displayPositions: Map<string, NodePosition>,
@@ -238,6 +250,7 @@ function toRfEdges(
   transitionDataMap: Map<string, Transition>,
   transitionPositions: Record<string, { x: number; y: number }> | undefined,
   onTransitionLabelDragEnd: ((edgeId: string, x: number, y: number) => void) | undefined,
+  nameTemplate: string,
 ): Edge<RfEdgeData>[] {
   const stateById = new Map(
     graph.nodes
@@ -696,6 +709,12 @@ function toRfEdges(
         sourceHandle,
         targetHandle,
         type: "transition",
+        // Without this React Flow announces the internal state ids.
+        ariaLabel: transitionAccessibleName(nameTemplate, {
+          name: e.summary.full,
+          from: stateById.get(e.sourceId)?.stateCode ?? "",
+          to: target?.stateCode ?? "",
+        }),
         data: {
           edge: e,
           targetIsTerminal: !!targetIsTerminal,
@@ -1355,6 +1374,7 @@ function CanvasInner({
   issues,
   activeWorkflow,
   selection,
+  stateOverlays,
   onToggleWorkflowSettings,
   layoutOptions,
   savedViewport,
@@ -1616,6 +1636,7 @@ function CanvasInner({
     return map;
   }, [workflowDocument, graph]);
 
+  const transitionNameTemplate = useMessages().canvas.transitionName;
   const edges = useMemo(
     () =>
       layout
@@ -1628,9 +1649,10 @@ function CanvasInner({
             transitionDataMap,
             transitionPositions,
             onTransitionLabelDragEnd,
+            transitionNameTemplate,
           )
         : [],
-    [graph, layout, displayPositions, activeWorkflow, selection, orientation, transitionDataMap, transitionPositions, onTransitionLabelDragEnd],
+    [graph, layout, displayPositions, activeWorkflow, selection, orientation, transitionDataMap, transitionPositions, onTransitionLabelDragEnd, transitionNameTemplate],
   );
 
   const highlightSet = useMemo(
@@ -1668,17 +1690,43 @@ function CanvasInner({
   const onEdgeMouseEnter: EdgeMouseHandler = useCallback((_, edge) => setHoveredId(edge.id), []);
   const onEdgeMouseLeave: EdgeMouseHandler = useCallback(() => setHoveredId(null), []);
 
+  const selectState = ({ node }: RfStateNodeData) => {
+    onSelectionChange({
+      kind: "state",
+      workflow: node.workflow,
+      stateCode: node.stateCode,
+      nodeId: node.id,
+    });
+  };
+
   const onNodeClick: NodeMouseHandler = (_, node) => {
     // A reconnect drop that lands on a node can synthesize a trailing click;
     // ignore it so re-anchoring never selects a state.
     if (isReconnectingRef.current) return;
-    const data = node.data as RfStateNodeData;
-    onSelectionChange({
-      kind: "state",
-      workflow: data.node.workflow,
-      stateCode: data.node.stateCode,
-      nodeId: data.node.id,
-    });
+    selectState(node.data as RfStateNodeData);
+  };
+
+  // React Flow makes nodes and edges focusable, but its own Enter/Space handling
+  // only touches its internal selection and fires no click handler. Mirror the
+  // click so that a keyboard selection reaches the editor too.
+  const handleSelectionKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    // Only when the node or edge itself has focus, not a control inside it.
+    const target = event.target as Element;
+    if (target.classList.contains("react-flow__node")) {
+      const node = nodes.find((n) => n.id === target.getAttribute("data-id"));
+      if (!node) return;
+      event.preventDefault();
+      selectState(node.data);
+    } else if (target.classList.contains("react-flow__edge")) {
+      // React Flow 11 exposes an edge's id only through its test id.
+      const testId = target.getAttribute("data-testid");
+      const edge = edges.find((e) => testId === `rf__edge-${e.id}`);
+      if (!edge) return;
+      event.preventDefault();
+      onSelectionChange({ kind: "transition", transitionUuid: edge.id });
+    }
   };
 
   const onEdgeClick: EdgeMouseHandler = (_, edge) => {
@@ -1768,12 +1816,14 @@ function CanvasInner({
   }, [newStatePositionRef, computeNewStatePosition]);
 
   return (
+    <StateOverlaysContext.Provider value={stateOverlays}>
     <HoverContext.Provider value={{ highlightSet }}>
       <div
         ref={wrapperRef}
         style={{ width: "100%", height: "100%", background: "white", position: "relative" }}
         data-testid="workflow-canvas"
         onDoubleClick={readOnly ? undefined : handleCanvasDoubleClick}
+        onKeyDown={handleSelectionKeyDown}
       >
         <ArrowMarkers />
         {showControls && (
@@ -1928,6 +1978,7 @@ function CanvasInner({
         </ReactFlow>
       </div>
     </HoverContext.Provider>
+    </StateOverlaysContext.Provider>
   );
 }
 
