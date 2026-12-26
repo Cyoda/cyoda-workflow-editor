@@ -939,7 +939,13 @@ export function WorkflowEditor({
 
   const handleDeleteKeyDownCapture = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
-      if (readOnly || isTypingTarget(e.target) || isModalOpen(editorContainerRef.current)) return;
+      if (isTypingTarget(e.target)) return;
+      if (isModalOpen(editorContainerRef.current)) {
+        // Some browsers go back a page on Backspace, losing the modal's draft.
+        if (e.key === "Backspace") e.preventDefault();
+        return;
+      }
+      if (readOnly) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key !== "Backspace" && e.key !== "Delete") return;
 
@@ -961,7 +967,13 @@ export function WorkflowEditor({
 
   useEffect(() => {
     const handleDocumentDeleteKeyDown = (event: KeyboardEvent) => {
-      if (readOnly || isTypingTarget(event.target) || isModalOpen(editorContainerRef.current)) return;
+      if (isTypingTarget(event.target)) return;
+      if (isModalOpen(editorContainerRef.current)) {
+        // Focus falls to the body after a click on the modal's empty space.
+        if (event.key === "Backspace" && event.target === document.body) event.preventDefault();
+        return;
+      }
+      if (readOnly) return;
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       if (event.key !== "Backspace" && event.key !== "Delete") return;
 
