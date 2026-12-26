@@ -67,6 +67,7 @@ export function App() {
 |---|---|---|---|
 | `document` | `WorkflowEditorDocument` | required | From `parseImportPayload`. |
 | `mode` | `"viewer" \| "inspect" \| "playground" \| "editor"` | `"editor"` | See [Modes](#modes). |
+| `theme` | `"light" \| "dark" \| { base, colors }` | `"light"` | Colours. Live: see [Theme](#theme). |
 | `stateOverlays` | `StateOverlays` | – | Labels and marks to show on states. Live: see [State overlays](#state-overlays). |
 | `onSelectionChange` | `(selection: Selection) => void` | – | Fires on every selection by click or keyboard, and with `null` when cleared. See [Following the selection](#following-the-selection). |
 | `messages` | `PartialMessages` | English | i18n overrides. |
@@ -106,6 +107,41 @@ editor (for example with a `key` that includes the mode).
   criteria and processors without changing them.
 - `"playground"` currently behaves exactly like `"editor"`. It is not a
   read-only mode: use `"inspect"` or `"viewer"` for that.
+
+## Theme
+
+```tsx
+<WorkflowEditor theme="dark" />
+
+// Your own colours on top of a built-in theme:
+<WorkflowEditor theme={{ base: "dark", colors: { accent: "#A78BFA", canvas: "#1E2A3A" } }} />
+```
+
+The theme can change after mount; layout, viewport and selection are kept.
+`SaveConfirmModal` and `ConflictBanner` render outside the editor, so pass them
+the same `theme`. `WorkflowViewer` takes it too.
+
+Colours are `#RGB` or `#RRGGBB`; other values are ignored. Fills, tints,
+dividers and the JSON editor's colours follow the ones you set.
+
+| Colours | Used for |
+|---|---|
+| `canvas`, `surface`, `surfaceMuted` | Diagram background; panels and inputs; tab strip, toolbar and inspector |
+| `border`, `text`, `textMuted` | Control outlines, text, secondary text and icons |
+| `accent`, `onAccent` | Primary buttons and links, and the text on them (chosen by contrast if you only set `accent`) |
+| `danger`, `warning`, `info` | Status |
+| `marker`, `selection`, `focus` | Ring on a marked state, outline of selected states, keyboard focus ring |
+
+Advanced, because these carry the diagram's meaning: `stateDefault`,
+`stateInitial`, `stateTerminal`, `edgeAutomated`, `edgeManual`,
+`edgeConditional`, `edgeProcessing`, `edgeTerminal`, `edgeLoop`, `edgeDisabled`.
+
+The built-in themes meet WCAG AA for text. Check the contrast of your own
+colours.
+
+Monaco has one theme per page, so a light and a dark editor on the same page
+share the JSON theme that was set last. To choose the JSON theme yourself, set
+`jsonEditor.editorOptions.theme`.
 
 ## State overlays
 

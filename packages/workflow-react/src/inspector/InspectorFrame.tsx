@@ -1,3 +1,4 @@
+import { shadowColor } from "@cyoda/workflow-viewer/theme";
 import { colors, radii } from "../style/tokens.js";
 import { useMessages } from "../i18n/context.js";
 import { clampRect, MIN_FLOAT_W, MIN_FLOAT_H, type FloatRect, type PlacementMode } from "./inspectorPlacement.js";
@@ -79,7 +80,7 @@ export function InspectorFrame({
         width: rect.width,
         height: rect.height,
         zIndex: FLOATING_Z,
-        boxShadow: "0 24px 50px -12px rgba(15,23,42,0.45)",
+        boxShadow: `0 24px 50px -12px ${shadowColor(0.45)}`,
         borderRadius: 12,
         overflow: "hidden",
         display: minimized ? "none" : "flex",
@@ -92,7 +93,7 @@ export function InspectorFrame({
         <div
           data-testid="inspector-resize-handle"
           onMouseDown={startWidthDrag}
-          style={{ width: 3, flexShrink: 0, cursor: "col-resize", background: "transparent", borderLeft: `1px solid ${colors.borderSubtle}`, zIndex: 10 }}
+          style={{ width: 3, flexShrink: 0, cursor: "col-resize", background: "transparent", borderLeft: `1px solid ${colors.divider}`, zIndex: 10 }}
           onMouseEnter={(e) => (e.currentTarget.style.background = colors.border)}
           onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
         />
@@ -118,7 +119,7 @@ export function InspectorFrame({
           title={messages.inspector.restore}
           style={minBarStyle}
         >
-          <span style={{ width: 8, height: 8, borderRadius: "50%", background: colors.primary, flex: "0 0 auto" }} />
+          <span style={{ width: 8, height: 8, borderRadius: "50%", background: colors.accent, flex: "0 0 auto" }} />
           <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 12, color: colors.textSecondary }}>
             {messages.inspector.minimizedTitle}
           </span>
@@ -162,9 +163,9 @@ const minBarStyle: React.CSSProperties = {
   height: 40,
   padding: "0 6px 0 12px",
   borderRadius: 10,
-  background: "white",
+  background: colors.raised,
   border: `1px solid ${colors.border}`,
-  boxShadow: "0 12px 28px -10px rgba(15,23,42,0.4)",
+  boxShadow: `0 12px 28px -10px ${shadowColor(0.4)}`,
   cursor: "pointer",
   userSelect: "none",
 };
@@ -175,7 +176,7 @@ const barBtnStyle: React.CSSProperties = {
   flex: "0 0 auto",
   border: `1px solid ${colors.border}`,
   borderRadius: radii.sm,
-  background: "white",
+  background: colors.surface,
   color: colors.textSecondary,
   cursor: "pointer",
   display: "inline-flex",

@@ -12,13 +12,12 @@ import type { TransitionEdge } from "@cyoda/workflow-graph";
 import {
   badgesFor,
   geometry,
-  laneColor,
+  laneKey,
   laneDashArray,
   typography,
-  workflowPalette,
-} from "@cyoda/workflow-viewer/theme";
+  themePalette, shadowColor } from "@cyoda/workflow-viewer/theme";
 import { orthogonalEdgePath, type Rect } from "../routing/orthogonal.js";
-import { arrowMarkerId } from "./ArrowMarkers.js";
+import { arrowMarkerId, MarkerPrefixContext } from "./ArrowMarkers.js";
 import { HoverContext } from "./HoverContext.js";
 import { TransitionTooltip } from "./TransitionTooltip.js";
 
@@ -104,7 +103,8 @@ function RfTransitionEdgeImpl(props: EdgeProps<RfEdgeData>) {
     parallelOffset: effectiveForcedMid !== undefined ? 0 : parallelOffset,
   });
 
-  const color = laneColor(edge, { targetIsTerminal });
+  const lane = laneKey(edge, { targetIsTerminal });
+  const markerPrefix = useContext(MarkerPrefixContext);
   const dash = laneDashArray(edge);
   const strokeWidth = selected
     ? geometry.edge.strokeWidth + 1
@@ -123,13 +123,13 @@ function RfTransitionEdgeImpl(props: EdgeProps<RfEdgeData>) {
         id={id}
         path={path}
         style={{
-          stroke: color,
+          stroke: themePalette.edge[lane],
           strokeWidth,
           strokeDasharray: dash,
           opacity: dimmed ? 0.15 : 1,
           transition: "opacity 0.15s ease",
         }}
-        markerEnd={`url(#${arrowMarkerId(color)})`}
+        markerEnd={`url(#${arrowMarkerId(markerPrefix, lane)})`}
       />
       <EdgeLabelRenderer>
         <div
@@ -140,13 +140,13 @@ function RfTransitionEdgeImpl(props: EdgeProps<RfEdgeData>) {
             transition: "opacity 0.15s ease",
             fontFamily: typography.fontFamily,
             pointerEvents: "all",
-            background: workflowPalette.edgeLabel.fill,
-            border: `1px solid ${workflowPalette.edgeLabel.border}`,
+            background: themePalette.edgeLabel.fill,
+            border: `1px solid ${themePalette.edgeLabel.border}`,
             borderRadius: geometry.labelPill.radius,
             padding: `${geometry.labelPill.paddingY}px ${geometry.labelPill.paddingX}px`,
             boxShadow: data.isPinned
-              ? "0 1px 2px rgba(15,23,42,0.08), inset 0 0 0 1px rgba(99,102,241,0.3)"
-              : "0 1px 2px rgba(15,23,42,0.08)",
+              ? `0 1px 2px ${shadowColor(0.08)}, inset 0 0 0 1px rgba(99,102,241,0.3)`
+              : `0 1px 2px ${shadowColor(0.08)}`,
             cursor: data.onLabelDragEnd ? (isDragging ? "grabbing" : "grab") : "default",
             display: "flex",
             flexDirection: "column",
@@ -217,7 +217,7 @@ function RfTransitionEdgeImpl(props: EdgeProps<RfEdgeData>) {
         >
           <div
             style={{
-              color: workflowPalette.edgeLabel.text,
+              color: themePalette.edgeLabel.text,
               fontSize: typography.edgeLabel.size,
               fontWeight: typography.edgeLabel.weight,
               letterSpacing: typography.edgeLabel.tracking,
@@ -231,19 +231,19 @@ function RfTransitionEdgeImpl(props: EdgeProps<RfEdgeData>) {
               {badges.map((b, i) => {
                 const slot =
                   b.key === "manual"
-                    ? workflowPalette.badge.manual
+                    ? themePalette.badge.manual
                     : b.key === "processor" || b.key === "execution"
-                      ? workflowPalette.badge.processor
+                      ? themePalette.badge.processor
                       : b.key === "criterion"
-                        ? workflowPalette.badge.criterion
-                        : workflowPalette.badge.disabled;
+                        ? themePalette.badge.criterion
+                        : themePalette.badge.disabled;
                 return (
                   <span
                     key={`${b.key}-${i}`}
                     style={{
                       background: slot.fill,
                       border: `1px solid ${slot.border}`,
-                      color: workflowPalette.badge.text,
+                      color: themePalette.badge.text,
                       fontSize: typography.badge.size,
                       fontWeight: typography.badge.weight,
                       letterSpacing: typography.badge.tracking,

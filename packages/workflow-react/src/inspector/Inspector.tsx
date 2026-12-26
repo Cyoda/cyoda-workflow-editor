@@ -78,7 +78,7 @@ export function Inspector({
         display: "flex",
         flexDirection: "column",
         background: colors.surfaceMuted,
-        borderLeft: `1px solid ${colors.borderSubtle}`,
+        borderLeft: `1px solid ${colors.divider}`,
         flex: "1 1 auto",
         width: "100%",
         minWidth: 0,
@@ -90,7 +90,7 @@ export function Inspector({
         data-inspector-drag-handle
         style={{
           padding: "10px 12px",
-          borderBottom: `1px solid ${colors.borderSubtle}`,
+          borderBottom: `1px solid ${colors.divider}`,
           fontSize: 12,
           color: colors.textSecondary,
           display: "flex",
@@ -113,7 +113,7 @@ export function Inspector({
               height: 24,
               border: `1px solid ${colors.border}`,
               borderRadius: radii.sm,
-              background: "white",
+              background: colors.surface,
               color: colors.textSecondary,
               cursor: "pointer",
               display: "inline-flex",
@@ -138,7 +138,7 @@ export function Inspector({
               height: 24,
               border: `1px solid ${colors.border}`,
               borderRadius: radii.sm,
-              background: "white",
+              background: colors.surface,
               color: colors.textSecondary,
               cursor: "pointer",
               display: "inline-flex",
@@ -163,7 +163,7 @@ export function Inspector({
               height: 24,
               border: `1px solid ${colors.border}`,
               borderRadius: radii.sm,
-              background: "white",
+              background: colors.surface,
               color: colors.textSecondary,
               cursor: "pointer",
               fontSize: 18,
@@ -179,7 +179,7 @@ export function Inspector({
         )}
       </header>
       {developerMode && (
-        <div style={{ display: "flex", borderBottom: `1px solid ${colors.borderSubtle}` }}>
+        <div style={{ display: "flex", borderBottom: `1px solid ${colors.divider}` }}>
           <TabButton
             active={effectiveTab === "properties"}
             onClick={() => setTab("properties")}
@@ -294,9 +294,9 @@ function TabButton({
       style={{
         flex: 1,
         padding: "8px 12px",
-        background: active ? "white" : "transparent",
+        background: active ? colors.surface : "transparent",
         border: "none",
-        borderBottom: active ? `2px solid ${colors.primary}` : "2px solid transparent",
+        borderBottom: active ? `2px solid ${colors.accent}` : "2px solid transparent",
         fontSize: 13,
         fontWeight: active ? 600 : 400,
         cursor: "pointer",
@@ -367,8 +367,8 @@ function JsonPreview({
         fontSize: 12,
         margin: 0,
         padding: 8,
-        background: "white",
-        border: `1px solid ${colors.borderSubtle}`,
+        background: colors.surface,
+        border: `1px solid ${colors.divider}`,
         borderRadius: radii.sm,
         flex: 1,
         minHeight: 0,

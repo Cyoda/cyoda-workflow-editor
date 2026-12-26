@@ -384,7 +384,7 @@ export function TransitionForm({
           </p>
         </div>
 
-        <hr style={{ border: "none", borderTop: `1px solid ${colors.borderSubtle}`, margin: 0 }} />
+        <hr style={{ border: "none", borderTop: `1px solid ${colors.divider}`, margin: 0 }} />
 
         <button
           type="button"
@@ -396,7 +396,7 @@ export function TransitionForm({
           Delete transition
         </button>
 
-        <hr style={{ border: "none", borderTop: `1px solid ${colors.borderSubtle}`, margin: 0 }} />
+        <hr style={{ border: "none", borderTop: `1px solid ${colors.divider}`, margin: 0 }} />
 
         {/* Inline validation issues */}
         {issues && issues.length > 0 && (
@@ -411,7 +411,7 @@ export function TransitionForm({
                   border: `1px solid ${issue.severity === "error" ? colors.dangerBorder : colors.warningBorder}`,
                   borderRadius: radii.sm,
                   fontSize: 12,
-                  color: issue.severity === "error" ? colors.danger : colors.warning,
+                  color: issue.severity === "error" ? colors.dangerText : colors.warningText,
                 }}
               >
                 {issue.message}
@@ -664,7 +664,7 @@ export function TransitionForm({
             margin: 0,
             padding: "6px 8px",
             fontSize: 12,
-            color: colors.warning,
+            color: colors.warningText,
             background: colors.warningBg,
             border: `1px solid ${colors.warningBorder}`,
             borderRadius: radii.sm,
@@ -863,7 +863,7 @@ const transitionSectionStyle = {
   flexDirection: "column" as const,
   gap: 8,
   paddingTop: 12,
-  borderTop: `1px solid ${colors.borderSubtle}`,
+  borderTop: `1px solid ${colors.divider}`,
 };
 
 const sectionHeaderStyle = {
@@ -876,7 +876,7 @@ const sectionHeaderStyle = {
 
 const ghostBtn = {
   padding: "4px 8px",
-  background: "white",
+  background: colors.surface,
   border: `1px solid ${colors.border}`,
   borderRadius: radii.sm,
   fontSize: 12,
@@ -887,7 +887,7 @@ const dangerBtn = {
   ...ghostBtn,
   background: colors.dangerBg,
   borderColor: colors.dangerBorder,
-  color: colors.danger,
+  color: colors.dangerText,
 };
 
 const processorRowStyle = {
@@ -897,14 +897,14 @@ const processorRowStyle = {
   padding: 10,
   border: `1px solid ${colors.border}`,
   borderRadius: radii.md,
-  background: "white",
+  background: colors.surface,
 };
 
 const processorTypeChipStyle = {
   fontSize: 11,
   padding: "2px 6px",
   borderRadius: 999,
-  background: colors.borderSubtle,
+  background: colors.divider,
   color: colors.textSecondary,
   // No textTransform: a preserved type (e.g. "EXTERNAL") must render exactly
   // as stored — lowercasing it here would misrepresent the value elsewhere in
@@ -943,7 +943,7 @@ const scheduleInputStyle = {
   fontSize: 12,
   border: `1px solid ${colors.border}`,
   borderRadius: radii.sm,
-  background: "white",
+  background: colors.surface,
 };
 
 function AnchorSelect({

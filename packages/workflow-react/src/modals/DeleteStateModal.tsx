@@ -1,7 +1,9 @@
+import { themeRootProps, ThemeRules, useTheme } from "../style/theme.js";
+import { scrim, shadowColor } from "@cyoda/workflow-viewer/theme";
 import { useEffect, useMemo, useRef } from "react";
 import type { WorkflowEditorDocument } from "@cyoda/workflow-core";
 import { useMessages } from "../i18n/context.js";
-import { colors, fonts, lightSurface, radii } from "../style/tokens.js";
+import { colors, fonts, radii } from "../style/tokens.js";
 
 export interface DeleteStateModalProps {
   document: WorkflowEditorDocument;
@@ -48,7 +50,7 @@ export function DeleteStateModal({
       <p style={{ margin: "12px 0", fontSize: 13, color: colors.textSecondary }}>
         {messages.confirmDelete.message}
       </p>
-      <div style={{ padding: 8, background: colors.surfaceMuted, border: `1px solid ${colors.borderSubtle}`, borderRadius: radii.sm, fontSize: 13 }}>
+      <div style={{ padding: 8, background: colors.surfaceMuted, border: `1px solid ${colors.divider}`, borderRadius: radii.sm, fontSize: 13 }}>
         <strong>{stateCode}</strong>
         <div style={{ color: colors.textSecondary }}>
           {messages.confirmDelete.transitionsAffected}: {counts.outgoing + counts.incoming}
@@ -75,6 +77,7 @@ export function ModalFrame({
   onCancel: () => void;
   labelledBy?: string;
 }) {
+  const { rootStyle } = useTheme();
   const frameRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
@@ -94,6 +97,7 @@ export function ModalFrame({
 
   return (
     <div
+      {...themeRootProps}
       onClick={onCancel}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
@@ -102,9 +106,10 @@ export function ModalFrame({
         }
       }}
       style={{
+        ...rootStyle,
         position: "fixed",
         inset: 0,
-        background: "rgba(15,23,42,0.4)",
+        background: scrim,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -112,6 +117,7 @@ export function ModalFrame({
       }}
       data-testid="modal-backdrop"
     >
+      <ThemeRules />
       <div
         ref={frameRef}
         role="dialog"
@@ -120,14 +126,13 @@ export function ModalFrame({
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         style={{
-          background: "white",
+          background: colors.raised,
           borderRadius: radii.md,
           padding: 20,
           minWidth: 340,
-          boxShadow: "0 10px 30px rgba(15,23,42,0.25)",
+          boxShadow: `0 10px 30px ${shadowColor(0.25)}`,
           outline: "none",
           fontFamily: fonts.sans,
-          ...lightSurface,
         }}
         data-testid="modal-frame"
       >
@@ -139,7 +144,7 @@ export function ModalFrame({
 
 const ghostBtn = {
   padding: "6px 12px",
-  background: "white",
+  background: colors.surface,
   border: `1px solid ${colors.border}`,
   borderRadius: radii.sm,
   fontSize: 13,
@@ -148,6 +153,6 @@ const ghostBtn = {
 const dangerBtn = {
   ...ghostBtn,
   background: colors.danger,
-  color: "white",
+  color: colors.onDanger,
   borderColor: colors.danger,
 };

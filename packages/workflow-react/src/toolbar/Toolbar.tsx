@@ -2,7 +2,7 @@ import type { ValidationIssue } from "@cyoda/workflow-core";
 import type { ReactNode } from "react";
 import { useMessages } from "../i18n/context.js";
 import type { DerivedState } from "../state/derive.js";
-import { severityTone } from "../style/tokens.js";
+import { colors, severityTone } from "../style/tokens.js";
 
 export type IssueSeverity = ValidationIssue["severity"];
 
@@ -43,11 +43,11 @@ export function Toolbar({
     <footer
       style={{
         padding: "0 12px",
-        borderTop: "1px solid #E2E8F0",
+        borderTop: `1px solid ${colors.divider}`,
         display: "flex",
         alignItems: "center",
         gap: 8,
-        background: "#F8FAFC",
+        background: colors.surfaceMuted,
         height: 28,
         flexShrink: 0,
       }}
@@ -93,7 +93,7 @@ export function Toolbar({
             alignItems: "center",
             gap: 4,
             fontSize: 11,
-            color: "#475569",
+            color: colors.textMuted,
             cursor: readOnly ? "default" : "pointer",
             userSelect: "none",
           }}
@@ -113,7 +113,7 @@ export function Toolbar({
           type="button"
           onClick={onSave}
           disabled={readOnly || saveDisabled}
-          style={{ ...btnStyle, background: "#161616", color: "white", borderColor: "#161616" }}
+          style={{ ...btnStyle, background: colors.save, color: colors.onSave, borderColor: colors.save }}
           data-testid="toolbar-save"
         >
           {messages.toolbar.save}
@@ -169,7 +169,7 @@ function ValidationPill({
         borderRadius: 3,
         fontSize: 11,
         fontWeight: hasIssues ? 500 : 400,
-        color: hasIssues ? tone.fg : "#94A3B8",
+        color: hasIssues ? tone.fg : colors.textDisabled,
         cursor: interactive ? "pointer" : "default",
         outline: isOpen ? `2px solid ${tone.fg}` : "none",
         outlineOffset: 1,
@@ -185,8 +185,8 @@ function ValidationPill({
 const btnStyle = {
   minHeight: 32,
   padding: "0 12px",
-  background: "white",
-  border: "1px solid #CBD5E1",
+  background: colors.surface,
+  border: `1px solid ${colors.border}`,
   borderRadius: 3,
   fontSize: 13,
   fontWeight: 500,

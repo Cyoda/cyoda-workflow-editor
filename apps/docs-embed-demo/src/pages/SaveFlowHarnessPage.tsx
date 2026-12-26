@@ -14,6 +14,7 @@ import { WorkflowEditor, ConflictBanner, SaveConfirmModal, diffSummary, useSaveF
 import { DocumentStats, FixtureSelector, JsonBlock, PageIntro } from "../components/DemoUi.js";
 import { fixtureBySlug, fixturesFor } from "../examples/fixtureCatalog.js";
 import { loadFixture, serializeDocument } from "../lib/workflowDemo.js";
+import { demoTheme } from "../lib/demoTheme.js";
 
 type SaveScenario = "success" | "conflict" | "server-error";
 type ImportModeOption = "MERGE" | "REPLACE" | "ACTIVATE";
@@ -93,7 +94,7 @@ function SaveFlowDemo({
   return (
     <>
       {save.status.kind === "conflict" && (
-        <ConflictBanner onReload={save.reload} onForceOverwrite={() => void save.forceOverwrite()} />
+        <ConflictBanner theme={demoTheme()} onReload={save.reload} onForceOverwrite={() => void save.forceOverwrite()} />
       )}
       <div className="panel-actions">
         <button type="button" className="action-button action-button--primary" onClick={save.requestSave}>
@@ -108,7 +109,7 @@ function SaveFlowDemo({
         <p>{save.status.kind}</p>
       </div>
       {save.status.kind === "confirming" && (
-        <SaveConfirmModal
+        <SaveConfirmModal theme={demoTheme()}
           mode={save.status.mode}
           requiresExplicitConfirm={save.status.requiresExplicitConfirm}
           warningCount={warningCount}
@@ -233,7 +234,7 @@ export function SaveFlowHarnessPage() {
             </div>
           </div>
           <div className="editor-shell" data-testid="save-flow-editor-shell">
-            <WorkflowEditor
+            <WorkflowEditor theme={demoTheme()}
               key={`${selectedFixture.slug}-${mode}-${editorKey}`}
               document={currentDocument}
               mode="editor"

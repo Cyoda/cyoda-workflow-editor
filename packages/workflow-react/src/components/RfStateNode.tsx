@@ -9,8 +9,8 @@ import {
   paletteFor,
   roleCategoryLabel,
   typography,
-  workflowPalette,
-} from "@cyoda/workflow-viewer/theme";
+  themePalette, shadowColor } from "@cyoda/workflow-viewer/theme";
+import { colors } from "../style/tokens.js";
 
 function StateRoleIcon({ label, color }: { label: string; color: string }): ReactNode {
   const common = {
@@ -40,7 +40,7 @@ function StateRoleIcon({ label, color }: { label: string; color: string }): Reac
   return null;
 }
 
-const MARK_COLOR = "#4338CA";
+const MARK_COLOR = colors.marker;
 const MARK_SIZE = 20;
 
 /** Pin on the node's top-left corner, clear of the connection handles. */
@@ -58,7 +58,7 @@ function StateMark({ description, testId }: { description: string; testId: strin
         boxSizing: "border-box",
         borderRadius: "50%",
         background: MARK_COLOR,
-        border: "2px solid white",
+        border: `2px solid ${colors.canvas}`,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -68,9 +68,51 @@ function StateMark({ description, testId }: { description: string; testId: strin
       <svg width={10} height={10} viewBox="0 0 10 10" aria-hidden>
         <path
           d="M5 0.5a3.2 3.2 0 0 0-3.2 3.2C1.8 6 5 9.5 5 9.5S8.2 6 8.2 3.7A3.2 3.2 0 0 0 5 0.5z"
-          fill="white"
+          fill={colors.onMarker}
         />
         <circle cx={5} cy={3.7} r={1.2} fill={MARK_COLOR} />
+      </svg>
+    </div>
+  );
+}
+
+const ISSUE_COLOR = {
+  error: { fill: colors.danger, on: colors.onDanger },
+  warning: { fill: colors.warning, on: colors.onWarning },
+};
+const ISSUE_SIZE = 16;
+
+/**
+ * On the top-right corner: a border colour alone cannot tell an error from a
+ * terminal state. The shapes differ too, a disc and a triangle.
+ */
+function IssueIcon({
+  kind,
+  description,
+  testId,
+}: {
+  kind: "error" | "warning";
+  description: string;
+  testId: string;
+}): ReactNode {
+  const { fill, on } = ISSUE_COLOR[kind];
+  const edge = { fill, stroke: colors.canvas, strokeWidth: 1.5 };
+  return (
+    <div
+      title={description}
+      data-testid={testId}
+      style={{ position: "absolute", top: -ISSUE_SIZE / 2, right: -ISSUE_SIZE / 2, zIndex: 4, lineHeight: 0 }}
+    >
+      <svg width={ISSUE_SIZE} height={ISSUE_SIZE} viewBox="0 0 16 16" aria-hidden>
+        {kind === "error" ? (
+          <circle cx={8} cy={8} r={7} style={edge} />
+        ) : (
+          <path d="M8 1 15.2 14.5H0.8z" strokeLinejoin="round" style={edge} />
+        )}
+        <path
+          d={kind === "error" ? "M8 4.2v4.4M8 11.2v.1" : "M8 5.8v3.8M8 12v.1"}
+          style={{ stroke: on, strokeWidth: 1.8, strokeLinecap: "round" }}
+        />
       </svg>
     </div>
   );
@@ -99,20 +141,26 @@ function RfStateNodeImpl({ data, selected, id }: NodeProps<RfStateNodeData>) {
   const markDescription = overlay?.marked
     ? overlay.markedLabel || messages.canvas.markedState
     : undefined;
-  const palette = paletteFor(node);
+  const palette = paletteFor(node, themePalette.node);
   const { radius, strokeWidth } = geometry.node;
   const width = size?.width ?? geometry.node.width;
   const height = size?.height ?? geometry.node.height;
   const category = roleCategoryLabel(node);
   const [showAnchors, setShowAnchors] = useState(false);
 
-  const borderColor = hasError
-    ? "#DC2626"
-    : hasWarning
-      ? "#D97706"
-      : selected
-        ? workflowPalette.neutrals.slate900
-        : palette.border;
+  const issue = hasError ? "error" : hasWarning ? "warning" : null;
+  const issueDescription = issue === "error"
+    ? messages.canvas.stateErrors
+    : issue === "warning"
+      ? messages.canvas.stateWarnings
+      : undefined;
+  // An issue keeps the border, so selection moves to a ring around it.
+  const borderColor = issue
+    ? ISSUE_COLOR[issue].fill
+    : selected
+      ? colors.selection
+      : palette.border;
+  const selectionRing = issue && selected ? `0 0 0 2px ${colors.selection}, ` : "";
   const borderWidth = selected ? strokeWidth + 1 : strokeWidth;
 
   // React Flow's focusable wrapper takes its accessible name from this element,
@@ -121,6 +169,7 @@ function RfStateNodeImpl({ data, selected, id }: NodeProps<RfStateNodeData>) {
     category ? `${category} state: ${node.stateCode}` : `state: ${node.stateCode}`,
     markDescription,
     label ? labelDescription : undefined,
+    issueDescription,
   ]
     .filter(Boolean)
     .join(", ");
@@ -143,6 +192,7 @@ function RfStateNodeImpl({ data, selected, id }: NodeProps<RfStateNodeData>) {
       }}
       data-testid={`rf-state-${node.stateCode}`}
       aria-label={accessibleName}
+      data-marked={markDescription ? "" : undefined}
       onMouseEnter={() => setShowAnchors(true)}
       onMouseLeave={() => setShowAnchors(false)}
     >
@@ -164,8 +214,8 @@ function RfStateNodeImpl({ data, selected, id }: NodeProps<RfStateNodeData>) {
           border: `${borderWidth}px solid ${borderColor}`,
           borderRadius: radius,
           boxShadow: selected
-            ? "0 2px 4px rgba(15,23,42,0.14)"
-            : "0 1px 2px rgba(15,23,42,0.08)",
+            ? `${selectionRing}0 2px 4px ${shadowColor(0.14)}`
+            : `0 1px 2px ${shadowColor(0.08)}`,
           boxSizing: "border-box",
           display: "flex",
           flexDirection: "column",
@@ -222,7 +272,7 @@ function RfStateNodeImpl({ data, selected, id }: NodeProps<RfStateNodeData>) {
               boxSizing: "border-box",
               padding: "0 6px",
               borderRadius: 8,
-              background: "white",
+              background: colors.canvas,
               border: `1px solid ${palette.border}`,
               color: palette.title,
               fontSize: 11,
@@ -240,6 +290,9 @@ function RfStateNodeImpl({ data, selected, id }: NodeProps<RfStateNodeData>) {
       </div>
       {markDescription && (
         <StateMark description={markDescription} testId={`rf-state-${node.stateCode}-mark`} />
+      )}
+      {issue && issueDescription && (
+        <IssueIcon kind={issue} description={issueDescription} testId={`rf-state-${node.stateCode}-issue`} />
       )}
     </div>
   );

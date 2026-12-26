@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
 import {
   applyNodeChanges,
   Background,
@@ -28,16 +28,18 @@ import type {
 import { layoutGraph, estimateNodeSize, type LayoutOptions, type LayoutPreset, type LayoutResult, type NodePosition } from "@cyoda/workflow-layout";
 import { LayoutOptionsMenu } from "./LayoutOptionsMenu.js";
 import type { Orientation } from "./layoutPref.js";
-import { ArrowMarkers } from "./ArrowMarkers.js";
+import { ArrowMarkers, MarkerPrefixContext } from "./ArrowMarkers.js";
 import { RfStateNode, type RfStateNodeData } from "./RfStateNode.js";
 import { RfTransitionEdge, type RfEdgeData } from "./RfTransitionEdge.js";
 import { HoverContext, computeHighlightSet } from "./HoverContext.js";
 import { StateOverlaysContext, type StateOverlays } from "./StateOverlaysContext.js";
 import { findNonOverlappingCenter, type Rect } from "./newStatePosition.js";
+import { useTheme } from "../style/theme.js";
 import { useMessages } from "../i18n/context.js";
 import { orthogonalEdgePath } from "../routing/orthogonal.js";
-import { badgesFor } from "@cyoda/workflow-viewer/theme";
+import { badgesFor, shadowColor } from "@cyoda/workflow-viewer/theme";
 import type { Selection } from "../state/types.js";
+import { colors } from "../style/tokens.js";
 
 const nodeTypes = { stateNode: RfStateNode };
 const edgeTypes = { transition: RfTransitionEdge };
@@ -1815,17 +1817,21 @@ function CanvasInner({
     };
   }, [newStatePositionRef, computeNewStatePosition]);
 
+  const { theme } = useTheme();
+  const markerPrefix = `wf${useId().replace(/\W/g, "")}`;
+
   return (
+    <MarkerPrefixContext.Provider value={markerPrefix}>
     <StateOverlaysContext.Provider value={stateOverlays}>
     <HoverContext.Provider value={{ highlightSet }}>
       <div
         ref={wrapperRef}
-        style={{ width: "100%", height: "100%", background: "white", position: "relative" }}
+        style={{ width: "100%", height: "100%", background: colors.canvas, position: "relative" }}
         data-testid="workflow-canvas"
         onDoubleClick={readOnly ? undefined : handleCanvasDoubleClick}
         onKeyDown={handleSelectionKeyDown}
       >
-        <ArrowMarkers />
+        <ArrowMarkers prefix={markerPrefix} />
         {showControls && (
           <div
             className="nodrag nopan"
@@ -1836,10 +1842,10 @@ function CanvasInner({
               zIndex: 5,
               display: "flex",
               flexDirection: "column",
-              background: "white",
-              border: "1px solid #D1D5DB",
+              background: colors.raised,
+              border: `1px solid ${colors.raisedBorder}`,
               borderRadius: 6,
-              boxShadow: "0 1px 4px rgba(15,23,42,0.10)",
+              boxShadow: `0 1px 4px ${shadowColor(0.1)}`,
               overflow: "hidden",
             }}
           >
@@ -1851,7 +1857,7 @@ function CanvasInner({
                 <CtrlBtn onClick={onRedo} disabled={!canRedo} title="Redo (Ctrl+Shift+Z)" testId="canvas-redo">
                   <RedoIcon />
                 </CtrlBtn>
-                <div style={{ height: 1, background: "#E2E8F0" }} />
+                <div style={{ height: 1, background: colors.divider }} />
               </>
             )}
             <CtrlBtn
@@ -1870,7 +1876,7 @@ function CanvasInner({
             </CtrlBtn>
             {layoutEditable && onAutoLayout && (
               <>
-                <div style={{ height: 1, background: "#E2E8F0" }} />
+                <div style={{ height: 1, background: colors.divider }} />
                 <CtrlBtn onClick={onAutoLayout} title="Auto-arrange (L)" testId="canvas-auto-layout">
                   <AutoArrangeIcon />
                 </CtrlBtn>
@@ -1887,13 +1893,13 @@ function CanvasInner({
             )}
             {onHelp && (
               <>
-                <div style={{ height: 1, background: "#E2E8F0" }} />
+                <div style={{ height: 1, background: colors.divider }} />
                 <CtrlBtn onClick={onHelp} title={helpLabel ?? "Help"} testId="canvas-help">
                   <HelpIcon />
                 </CtrlBtn>
               </>
             )}
-            <div style={{ height: 1, background: "#E2E8F0" }} />
+            <div style={{ height: 1, background: colors.divider }} />
             <CtrlBtn
               onClick={
                 onToggleWorkflowSettings ??
@@ -1973,12 +1979,24 @@ function CanvasInner({
             if (layout) onViewportChange?.(viewport);
           }}
         >
-          <Background />
-          {showMinimap && <MiniMap zoomable pannable />}
+          <Background color={colors.gridDots} />
+          {showMinimap && (
+            <MiniMap
+              zoomable
+              pannable
+              style={{ backgroundColor: colors.minimapBg }}
+              nodeColor={colors.minimapNode}
+              maskColor={colors.minimapMask}
+              // The dark mask alone does not show the viewport's edge.
+              maskStrokeColor={theme.base === "dark" ? colors.minimapFrame : "none"}
+              maskStrokeWidth={1.5}
+            />
+          )}
         </ReactFlow>
       </div>
     </HoverContext.Provider>
     </StateOverlaysContext.Provider>
+    </MarkerPrefixContext.Provider>
   );
 }
 
@@ -2011,8 +2029,10 @@ function CtrlBtn({
         background: "transparent",
         border: "none",
         cursor: disabled ? "default" : "pointer",
-        color: disabled ? "#CBD5E1" : "#475569",
+        color: disabled ? colors.iconDisabled : colors.textMuted,
         padding: 0,
+        // The group clips anything outside its rounded border.
+        outlineOffset: -2,
       }}
     >
       {children}
@@ -2090,8 +2110,8 @@ function LayoutOptionsIcon() {
     <svg width="14" height="14" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
       <line x1="3" y1="7" x2="19" y2="7" />
       <line x1="3" y1="15" x2="19" y2="15" />
-      <circle cx="8" cy="7" r="2.4" fill="white" />
-      <circle cx="14" cy="15" r="2.4" fill="white" />
+      <circle cx="8" cy="7" r="2.4" fill={colors.raised} />
+      <circle cx="14" cy="15" r="2.4" fill={colors.raised} />
     </svg>
   );
 }
@@ -2102,9 +2122,9 @@ function WorkflowSettingsIcon() {
       <line x1="4" y1="6" x2="20" y2="6" />
       <line x1="4" y1="12" x2="20" y2="12" />
       <line x1="4" y1="18" x2="20" y2="18" />
-      <circle cx="9" cy="6" r="2" fill="white" />
-      <circle cx="15" cy="12" r="2" fill="white" />
-      <circle cx="8" cy="18" r="2" fill="white" />
+      <circle cx="9" cy="6" r="2" fill={colors.raised} />
+      <circle cx="15" cy="12" r="2" fill={colors.raised} />
+      <circle cx="8" cy="18" r="2" fill={colors.raised} />
     </svg>
   );
 }

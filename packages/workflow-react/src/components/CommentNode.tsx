@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
 import type { CommentMeta } from "@cyoda/workflow-core";
+import { shadowColor } from "@cyoda/workflow-viewer/theme";
+import { colors } from "../style/tokens.js";
 
 export interface CommentNodeProps {
   comment: CommentMeta;
@@ -27,11 +29,11 @@ export function CommentNode({ comment, disabled, onUpdate, onRemove }: CommentNo
         top: comment.y,
         minWidth: 120,
         maxWidth: 240,
-        background: "#FEFCE8",
-        border: "1px solid #FDE047",
+        background: colors.noteBg,
+        border: `1px solid ${colors.noteBorder}`,
         borderRadius: 4,
         padding: 8,
-        boxShadow: "2px 2px 6px rgba(0,0,0,0.08)",
+        boxShadow: `2px 2px 6px ${shadowColor(0.08)}`,
         fontSize: 12,
         zIndex: 10,
         cursor: "default",
@@ -54,7 +56,7 @@ export function CommentNode({ comment, disabled, onUpdate, onRemove }: CommentNo
           <button
             type="button"
             onClick={onRemove}
-            style={{ ...iconBtn, color: "#B91C1C" }}
+            style={{ ...iconBtn, color: colors.dangerText }}
             title="Remove comment"
             data-testid={`comment-remove-${comment.id}`}
           >
@@ -86,7 +88,7 @@ export function CommentNode({ comment, disabled, onUpdate, onRemove }: CommentNo
           onDoubleClick={() => { if (!disabled) { setDraft(comment.text); setEditing(true); } }}
           style={{ whiteSpace: "pre-wrap", wordBreak: "break-word", minHeight: 20 }}
         >
-          {comment.text || <em style={{ color: "#94a3b8" }}>empty note</em>}
+          {comment.text || <em style={{ color: colors.textTertiary }}>empty note</em>}
         </div>
       )}
     </div>
@@ -100,5 +102,5 @@ const iconBtn: React.CSSProperties = {
   padding: "0 2px",
   fontSize: 12,
   lineHeight: 1,
-  color: "#64748b",
+  color: colors.textTertiary,
 };

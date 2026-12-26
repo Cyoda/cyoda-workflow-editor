@@ -1,8 +1,10 @@
 import type { TransitionEdge } from "@cyoda/workflow-graph";
-import { workflowPalette } from "./tokens.js";
+import { workflowPalette, type EdgePalette } from "./tokens.js";
+
+export type LaneKey = Exclude<keyof EdgePalette, "arrowhead">;
 
 /**
- * Select the edge stroke color ("lane") for a transition edge.
+ * Select the lane, which decides the stroke colour, for a transition edge.
  *
  * Order of precedence (mirrors the Launchpad renderer):
  * 1. Disabled transitions → disabled lane.
@@ -14,20 +16,27 @@ import { workflowPalette } from "./tokens.js";
  * 6. Has a criterion (non-group) → conditional lane.
  * 7. Default → automated lane.
  */
+export function laneKey(
+  edge: TransitionEdge,
+  opts: { targetIsTerminal: boolean },
+): LaneKey {
+  if (edge.disabled) return "disabled";
+  if (edge.isLoopback) return "loop";
+  if (opts.targetIsTerminal) return "terminal";
+  if (edge.summary.processor && edge.summary.processor.kind !== "none") {
+    return "processing";
+  }
+  if (edge.manual) return "manual";
+  if (edge.summary.criterion) return "conditional";
+  return "automated";
+}
+
+/** The light-theme colour of an edge's lane. Theme-aware code uses `laneKey`. */
 export function laneColor(
   edge: TransitionEdge,
   opts: { targetIsTerminal: boolean },
 ): string {
-  const e = workflowPalette.edge;
-  if (edge.disabled) return e.disabled;
-  if (edge.isLoopback) return e.loop;
-  if (opts.targetIsTerminal) return e.terminal;
-  if (edge.summary.processor && edge.summary.processor.kind !== "none") {
-    return e.processing;
-  }
-  if (edge.manual) return e.manual;
-  if (edge.summary.criterion) return e.conditional;
-  return e.automated;
+  return workflowPalette.edge[laneKey(edge, opts)];
 }
 
 /**

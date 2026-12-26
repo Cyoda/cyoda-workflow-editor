@@ -6,6 +6,7 @@ import { WorkflowViewer } from "../src/index.js";
 import { computeEdgeGeometry } from "../src/components/EdgePath.js";
 import { nudgeLabels } from "../src/layout.js";
 import { laneDashArray } from "../src/theme/lane.js";
+import { themeVars } from "../src/theme/theme.js";
 
 afterEach(() => cleanup());
 
@@ -131,12 +132,63 @@ describe("WorkflowViewer", () => {
     // Nodes now render via foreignObject + HTML. Check the outer div border
     // color and the inner ring div's dashed border.
     const outerDiv = node.querySelector("foreignObject > div") as HTMLElement | null;
-    // jsdom normalises hex colours to rgb() — #FDA4AF → rgb(253, 164, 175).
-    expect(outerDiv?.style.border).toContain("rgb(253, 164, 175)");
+    expect(outerDiv?.style.border).toContain(themeVars.stateTerminal);
     const innerRingDiv = node.querySelector('[style*="dashed"]') as HTMLElement | null;
     expect(innerRingDiv).not.toBeNull();
-    // #059669 → rgb(5, 150, 105)
-    expect(innerRingDiv?.style.border).toContain("rgb(5, 150, 105)");
+    expect(innerRingDiv?.style.border).toContain(themeVars.stateInitial);
+  });
+
+  test("a theme change restyles the root and keeps the selection", () => {
+    const graph = projectFixture({
+      importMode: "MERGE",
+      workflows: [
+        {
+          version: "1.3",
+          name: "wf",
+          initialState: "a",
+          active: true,
+          states: { a: { transitions: [{ name: "go", next: "b", manual: false, disabled: false }] }, b: { transitions: [] } },
+        },
+      ],
+    });
+    const root = () => screen.getByTestId("workflow-viewer").parentElement!;
+    const { rerender } = render(<WorkflowViewer graph={graph} />);
+    expect(root().style.colorScheme).toBe("light");
+    fireEvent.click(screen.getByTestId("state-node-a"));
+    const node = screen.getByTestId("state-node-a");
+
+    rerender(<WorkflowViewer graph={graph} theme={{ base: "dark", colors: { canvas: "#123456" } }} />);
+    expect(root().style.colorScheme).toBe("dark");
+    expect(root().style.getPropertyValue("--cyoda-wf-canvas")).toBe("#123456");
+    expect(screen.getByTestId("state-node-a")).toBe(node);
+    expect(node.innerHTML).toContain(themeVars.selection);
+  });
+
+  test("arrow markers belong to one instance, so themes can differ on a page", () => {
+    const graph = projectFixture({
+      importMode: "MERGE",
+      workflows: [
+        {
+          version: "1.3",
+          name: "wf",
+          initialState: "a",
+          active: true,
+          states: { a: { transitions: [{ name: "go", next: "b", manual: true, disabled: false }] }, b: { transitions: [] } },
+        },
+      ],
+    });
+    const { container } = render(
+      <>
+        <WorkflowViewer graph={graph} />
+        <WorkflowViewer graph={graph} theme="dark" />
+      </>,
+    );
+    const ids = [...container.querySelectorAll("marker")].map((m) => m.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const svg of container.querySelectorAll('[data-testid="workflow-viewer"]')) {
+      const ref = svg.querySelector("[marker-end]")!.getAttribute("marker-end")!.slice(5, -1);
+      expect([...svg.querySelectorAll("marker")].map((m) => m.id)).toContain(ref);
+    }
   });
 
   test("can explicitly render a start marker when enabled", () => {

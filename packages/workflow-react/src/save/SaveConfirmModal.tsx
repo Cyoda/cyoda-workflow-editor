@@ -1,6 +1,8 @@
 import { useState } from "react";
 import type { ImportMode, WorkflowEditorDocument } from "@cyoda/workflow-core";
 import { useMessages } from "../i18n/context.js";
+import type { WorkflowTheme } from "@cyoda/workflow-viewer/theme";
+import { ThemeProvider } from "../style/theme.js";
 import { colors, fonts, radii } from "../style/tokens.js";
 import { ModalFrame } from "../modals/DeleteStateModal.js";
 
@@ -14,6 +16,8 @@ export interface SaveConfirmModalProps {
   diffSummary?: string | null;
   onConfirm: () => void;
   onCancel: () => void;
+  /** Match the editor's `theme`: hosts render this outside the editor. Default: `"light"`. */
+  theme?: WorkflowTheme;
 }
 
 /**
@@ -32,6 +36,7 @@ export function SaveConfirmModal({
   diffSummary,
   onConfirm,
   onCancel,
+  theme,
 }: SaveConfirmModalProps) {
   const messages = useMessages();
   const [ackMode, setAckMode] = useState(!requiresExplicitConfirm);
@@ -39,6 +44,7 @@ export function SaveConfirmModal({
   const blocked = !ackMode || !ackWarnings;
 
   return (
+    <ThemeProvider theme={theme}>
     <ModalFrame onCancel={onCancel}>
       <h2 style={{ margin: 0, fontSize: 16 }}>{messages.saveConfirm.title}</h2>
       <p style={{ margin: "12px 0", fontSize: 13, color: colors.textSecondary }}>
@@ -49,7 +55,7 @@ export function SaveConfirmModal({
           style={{
             fontFamily: fonts.mono,
             background: colors.surfaceMuted,
-            border: `1px solid ${colors.borderSubtle}`,
+            border: `1px solid ${colors.divider}`,
             padding: 8,
             borderRadius: radii.sm,
             fontSize: 12,
@@ -104,6 +110,7 @@ export function SaveConfirmModal({
         </button>
       </div>
     </ModalFrame>
+    </ThemeProvider>
   );
 }
 
@@ -112,12 +119,12 @@ const checkRow = {
   alignItems: "center",
   gap: 8,
   fontSize: 13,
-  color: colors.textPrimary,
+  color: colors.text,
   margin: "8px 0",
 };
 const ghostBtn = {
   padding: "6px 12px",
-  background: "white",
+  background: colors.surface,
   border: `1px solid ${colors.border}`,
   borderRadius: radii.sm,
   fontSize: 13,
@@ -125,7 +132,7 @@ const ghostBtn = {
 };
 const primaryBtn = {
   ...ghostBtn,
-  background: colors.primary,
-  color: "white",
-  borderColor: colors.primary,
+  background: colors.accent,
+  color: colors.onAccent,
+  borderColor: colors.accent,
 };

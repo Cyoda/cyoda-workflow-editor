@@ -1,6 +1,8 @@
+import { shadowColor } from "@cyoda/workflow-viewer/theme";
 import type { CSSProperties } from "react";
 import type { LayoutPreset } from "@cyoda/workflow-layout";
 import { DENSITY_OPTIONS, type Orientation } from "./layoutPref.js";
+import { colors } from "../style/tokens.js";
 
 const ORIENTATION_OPTIONS: ReadonlyArray<{ value: Orientation; label: string }> = [
   { value: "vertical", label: "Vertical" },
@@ -76,25 +78,25 @@ const panelStyle: CSSProperties = {
   gap: 6,
   padding: 10,
   width: 210,
-  background: "white",
-  border: "1px solid #D1D5DB",
+  background: colors.raised,
+  border: `1px solid ${colors.raisedBorder}`,
   borderRadius: 8,
-  boxShadow: "0 4px 16px rgba(15,23,42,0.14)",
+  boxShadow: `0 4px 16px ${shadowColor(0.14)}`,
 };
 
 const labelStyle: CSSProperties = {
   fontSize: 11,
   fontWeight: 600,
   letterSpacing: "0.04em",
-  color: "#64748B",
+  color: colors.textTertiary,
 };
 
 const segmentedStyle: CSSProperties = {
   display: "flex",
   gap: 3,
   padding: 3,
-  background: "#F1F5F9",
-  border: "1px solid #E2E8F0",
+  background: colors.hover,
+  border: `1px solid ${colors.divider}`,
   borderRadius: 7,
 };
 
@@ -102,7 +104,7 @@ const segStyle: CSSProperties = {
   flex: 1,
   border: "none",
   background: "transparent",
-  color: "#475569",
+  color: colors.textMuted,
   fontSize: 12,
   fontWeight: 550,
   padding: "5px 4px",
@@ -112,7 +114,7 @@ const segStyle: CSSProperties = {
 
 const segActiveStyle: CSSProperties = {
   ...segStyle,
-  background: "#2E63D6",
-  color: "white",
-  boxShadow: "0 1px 2px rgba(15,23,42,0.18)",
+  background: colors.segment,
+  color: colors.onAccent,
+  boxShadow: `0 1px 2px ${shadowColor(0.18)}`,
 };

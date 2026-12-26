@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { parseImportPayload } from "@cyoda/workflow-core";
 import { projectToGraph } from "@cyoda/workflow-graph";
 import { WorkflowViewer } from "@cyoda/workflow-viewer";
+import { demoTheme } from "../lib/demoTheme.js";
 
 const ALERT_TRIAGE = `{
   "importMode": "MERGE",
@@ -73,7 +74,7 @@ export function EmbedViewerPage() {
       </div>
 
       <div className="viewer-card viewer-card--embed">
-        <WorkflowViewer
+        <WorkflowViewer theme={demoTheme()}
           graph={graph}
           selectedId={selected ?? undefined}
           onSelectionChange={setSelected}
