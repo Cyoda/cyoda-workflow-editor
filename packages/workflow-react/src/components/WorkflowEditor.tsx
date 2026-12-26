@@ -1427,7 +1427,14 @@ function EditorShell({
             onCancel={() => setPendingConnect(null)}
           />
         )}
-        {helpOpen && <HelpModal onCancel={() => setHelpOpen(false)} />}
+        {helpOpen && (
+          <HelpModal
+            readOnly={readOnly}
+            layoutEditable={layoutEditable}
+            canSave={onSave !== undefined}
+            onCancel={() => setHelpOpen(false)}
+          />
+        )}
         {/*
           Dormant while only one dialect ships (see spec §0). Kept rather than
           deleted because a 0.9 dialect will need them; deleting and

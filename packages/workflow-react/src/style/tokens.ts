@@ -22,6 +22,14 @@ export const btnStyle: CSSProperties = {
   color: colors.text,
 };
 
+/** Spread last on a button that can be disabled: inline styles hide the browser's own look. */
+export const disabledBtnStyle = (disabled: boolean): CSSProperties | null =>
+  disabled ? { opacity: 0.5, cursor: "not-allowed" } : null;
+
+/** Spread last on a text input: readable, but clearly not a field to type in. */
+export const lockedInputStyle = (disabled: boolean | undefined): CSSProperties | null =>
+  disabled ? { background: colors.surfaceMuted, color: colors.textTertiary } : null;
+
 export const primaryBtnStyle: CSSProperties = {
   ...btnStyle,
   background: colors.accent,

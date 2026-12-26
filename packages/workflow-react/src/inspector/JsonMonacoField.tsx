@@ -42,17 +42,18 @@ export function JsonMonacoField(props: JsonMonacoFieldProps) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-      <div style={{ display: "flex", justifyContent: "flex-end" }}>
-        <button
-          type="button"
-          onClick={onFormat}
-          disabled={props.disabled}
-          data-testid={`${props.testId}-format`}
-          style={{ ...ghostBtnStyle, fontSize: 11, padding: "2px 8px" }}
-        >
-          {messages.inspector.format}
-        </button>
-      </div>
+      {!props.disabled && (
+        <div style={{ display: "flex", justifyContent: "flex-end" }}>
+          <button
+            type="button"
+            onClick={onFormat}
+            data-testid={`${props.testId}-format`}
+            style={{ ...ghostBtnStyle, fontSize: 11, padding: "2px 8px" }}
+          >
+            {messages.inspector.format}
+          </button>
+        </div>
+      )}
       {monaco ? (
         <MonacoPane {...props} monaco={monaco} />
       ) : (

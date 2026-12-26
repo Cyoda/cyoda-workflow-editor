@@ -118,15 +118,16 @@ export function StateForm({
           onDispatch({ op: "setAnnotations", target: { kind: "state", workflow: workflow.name, stateCode } })
         }
       />
-      <button
-        type="button"
-        onClick={onRequestDelete}
-        disabled={disabled}
-        data-testid="inspector-state-delete"
-        style={dangerBtn}
-      >
-        Delete state…
-      </button>
+      {!disabled && (
+        <button
+          type="button"
+          onClick={onRequestDelete}
+          data-testid="inspector-state-delete"
+          style={dangerBtn}
+        >
+          Delete state…
+        </button>
+      )}
     </FieldGroup>
   );
 }

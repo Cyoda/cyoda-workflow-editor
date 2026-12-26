@@ -46,6 +46,7 @@ export const defaultMessages = {
     tipDoubleClick: "Double-click an empty area of the canvas to add a new state there.",
     tipConnect: "Drag from the edge of a state to another state to create a transition.",
     tipSelect: "Click a state or transition to edit its details in the inspector on the right.",
+    tipSelectReadOnly: "Click a state or transition to see its details in the inspector.",
     tipMove: "Drag a state to reposition it, or use Auto-arrange to lay out the graph automatically.",
     close: "Close",
   },
