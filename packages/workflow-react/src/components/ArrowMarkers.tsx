@@ -1,14 +1,14 @@
-import { geometry, workflowPalette } from "@cyoda/workflow-viewer/theme";
+import { createContext } from "react";
+import { geometry, themePalette, type LaneKey } from "@cyoda/workflow-viewer/theme";
 
 /**
  * React-Flow renders edges inside its own root SVG, so we can't reuse the
  * viewer's `<Defs />` directly. This component injects an out-of-flow `<svg>`
- * sitting on top of the canvas that only declares arrow markers — same IDs
- * and geometry as the viewer so RfTransitionEdge can `url(#wf-arrow-XXX)`.
+ * sitting on top of the canvas that only declares arrow markers, with the
+ * same geometry as the viewer.
  */
-export function ArrowMarkers() {
+export function ArrowMarkers({ prefix }: { prefix: string }) {
   const size = geometry.edge.arrowheadSize;
-  const colors = Array.from(new Set(Object.values(workflowPalette.edge)));
   return (
     <svg
       width={0}
@@ -17,10 +17,10 @@ export function ArrowMarkers() {
       aria-hidden
     >
       <defs>
-        {colors.map((color) => (
+        {lanes.map((lane) => (
           <marker
-            key={color}
-            id={arrowMarkerId(color)}
+            key={lane}
+            id={arrowMarkerId(prefix, lane)}
             viewBox={`0 0 ${size * 2} ${size * 2}`}
             refX={size * 1.85}
             refY={size}
@@ -30,7 +30,7 @@ export function ArrowMarkers() {
           >
             <path
               d={`M 0 ${size / 2} L ${size * 2} ${size} L 0 ${size * 1.5} z`}
-              fill={color}
+              fill={themePalette.edge[lane]}
             />
           </marker>
         ))}
@@ -39,6 +39,16 @@ export function ArrowMarkers() {
   );
 }
 
-export function arrowMarkerId(color: string): string {
-  return `wf-arrow-${color.replace("#", "").toLowerCase()}`;
+const lanes = (Object.keys(themePalette.edge) as Array<keyof typeof themePalette.edge>).filter(
+  (key): key is LaneKey => key !== "arrowhead",
+);
+
+/**
+ * Marker ids are global to the page, and a marker takes its colour from the
+ * theme of the editor that defines it, so each canvas has its own prefix.
+ */
+export const MarkerPrefixContext = createContext("wf");
+
+export function arrowMarkerId(prefix: string, lane: LaneKey): string {
+  return `${prefix}-arrow-${lane}`;
 }

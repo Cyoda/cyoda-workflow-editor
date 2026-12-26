@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { workflowPalette } from "@cyoda/workflow-viewer/theme";
+import { themePalette } from "@cyoda/workflow-viewer/theme";
 import { useMessages } from "../i18n/context.js";
 import { colors, fonts, ghostBtnStyle, radii } from "../style/tokens.js";
 import { ModalFrame } from "./DeleteStateModal.js";
@@ -12,8 +12,8 @@ export interface HelpModalProps {
 export function HelpModal({ onCancel }: HelpModalProps) {
   const messages = useMessages();
   const h = messages.help;
-  const node = workflowPalette.node;
-  const edge = workflowPalette.edge;
+  const node = themePalette.node;
+  const edge = themePalette.edge;
 
   return (
     <ModalFrame onCancel={onCancel} labelledBy="workflow-help-title">
@@ -36,8 +36,8 @@ export function HelpModal({ onCancel }: HelpModalProps) {
             <ColorRow fill={node.initial.fill} border={node.initial.border} label={h.stateInitial} />
             <ColorRow fill={node.default.fill} border={node.default.border} label={h.stateDefault} />
             <ColorRow fill={node.terminal.fill} border={node.terminal.border} label={h.stateTerminal} />
-            <ColorRow fill="#FFFFFF" border={colors.danger} label={h.stateError} />
-            <ColorRow fill="#FFFFFF" border={colors.warning} label={h.stateWarning} />
+            <ColorRow fill={colors.canvas} border={colors.danger} label={h.stateError} />
+            <ColorRow fill={colors.canvas} border={colors.warning} label={h.stateWarning} />
           </Section>
 
           <Section title={h.transitionsTitle}>
@@ -103,7 +103,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function ColorRow({ fill, border, label }: { fill: string; border: string; label: string }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13, color: colors.textPrimary }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13, color: colors.text }}>
       <span
         style={{
           width: 22,
@@ -121,7 +121,7 @@ function ColorRow({ fill, border, label }: { fill: string; border: string; label
 
 function LineRow({ color, label, dashed }: { color: string; label: string; dashed?: boolean }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13, color: colors.textPrimary }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13, color: colors.text }}>
       <svg width="28" height="14" style={{ flexShrink: 0 }} aria-hidden="true">
         <line
           x1="2"
@@ -141,7 +141,7 @@ function LineRow({ color, label, dashed }: { color: string; label: string; dashe
 
 function ShortcutRow({ keys, label }: { keys: string; label: string }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13, color: colors.textPrimary }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13, color: colors.text }}>
       <kbd
         style={{
           width: 104,

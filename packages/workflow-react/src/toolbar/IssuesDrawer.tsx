@@ -1,3 +1,4 @@
+import { shadowColor } from "@cyoda/workflow-viewer/theme";
 import { useEffect, useMemo, useRef, type CSSProperties } from "react";
 import type {
   ValidationFix,
@@ -12,12 +13,12 @@ export type IssueSeverity = ValidationIssue["severity"];
 
 const actionButtonStyle: CSSProperties = {
   padding: "2px 8px",
-  background: colors.surface,
+  background: colors.raised,
   border: `1px solid ${colors.border}`,
   borderRadius: radii.sm,
   fontSize: 11,
   cursor: "pointer",
-  color: colors.textPrimary,
+  color: colors.text,
 };
 
 export interface IssuesDrawerProps {
@@ -152,10 +153,10 @@ export function IssuesDrawer({
         width: 360,
         maxHeight: 420,
         overflowY: "auto",
-        background: colors.surface,
+        background: colors.raised,
         border: `1px solid ${colors.border}`,
         borderRadius: radii.md,
-        boxShadow: "0 4px 16px rgba(15,23,42,0.16)",
+        boxShadow: `0 4px 16px ${shadowColor(0.16)}`,
         display: "flex",
         flexDirection: "column",
       }}
@@ -163,7 +164,7 @@ export function IssuesDrawer({
       <header
         style={{
           padding: "10px 12px",
-          borderBottom: `1px solid ${colors.borderSubtle}`,
+          borderBottom: `1px solid ${colors.divider}`,
           display: "flex",
           alignItems: "center",
           gap: 8,
@@ -179,7 +180,7 @@ export function IssuesDrawer({
           }}
           aria-hidden
         />
-        <strong style={{ flex: 1, fontSize: 13, color: colors.textPrimary }}>
+        <strong style={{ flex: 1, fontSize: 13, color: colors.text }}>
           {title} · {filtered.length}
         </strong>
         <button
@@ -237,7 +238,7 @@ export function IssuesDrawer({
               <li
                 key={`${issue.code}-${idx}`}
                 style={{
-                  border: `1px solid ${colors.borderSubtle}`,
+                  border: `1px solid ${colors.divider}`,
                   borderRadius: radii.sm,
                   padding: 8,
                   display: "flex",
@@ -250,7 +251,7 @@ export function IssuesDrawer({
                 <div style={{ fontSize: 11, fontWeight: 700, color: tone.fg }}>
                   {issue.code}
                 </div>
-                <div style={{ fontSize: 12, color: colors.textPrimary }}>
+                <div style={{ fontSize: 12, color: colors.text }}>
                   {issue.message}
                 </div>
                 {targetLabel && (

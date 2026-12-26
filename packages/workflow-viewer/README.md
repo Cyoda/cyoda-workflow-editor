@@ -30,6 +30,17 @@ export function Embed() {
 }
 ```
 
+## Theme
+
+`theme` is `"light"` (default), `"dark"`, or `{ base, colors }` to replace some
+colours, and can change after mount. See the
+[colours](https://github.com/Cyoda/cyoda-workflow-editor/tree/main/packages/workflow-react#theme)
+it shares with the editor.
+
+```tsx
+<WorkflowViewer document={document} theme="dark" />
+```
+
 ## Optional ELK layout
 
 ```tsx

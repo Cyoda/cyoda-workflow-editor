@@ -1,6 +1,7 @@
 import type { TransitionEdge } from "@cyoda/workflow-graph";
 import { badgesFor } from "../theme/badges.js";
-import { geometry, typography, workflowPalette } from "../theme/tokens.js";
+import { shadowColor, themePalette } from "../theme/theme.js";
+import { geometry, typography } from "../theme/tokens.js";
 
 interface Props {
   edge: TransitionEdge;
@@ -28,11 +29,11 @@ export function EdgeLabel({ edge, x, y, dimmed, onMouseEnter, onMouseLeave }: Pr
           flexDirection: "column",
           alignItems: "center",
           gap: 3,
-          background: workflowPalette.edgeLabel.fill,
-          border: `1px solid ${workflowPalette.edgeLabel.border}`,
+          background: themePalette.edgeLabel.fill,
+          border: `1px solid ${themePalette.edgeLabel.border}`,
           borderRadius: geometry.labelPill.radius,
           padding: `${geometry.labelPill.paddingY}px ${geometry.labelPill.paddingX}px`,
-          boxShadow: "0 1px 2px rgba(15,23,42,0.08)",
+          boxShadow: `0 1px 2px ${shadowColor(0.08)}`,
           fontFamily: typography.fontFamily,
           opacity: dimmed ? 0.15 : 1,
           transition: "opacity 0.15s ease",
@@ -45,7 +46,7 @@ export function EdgeLabel({ edge, x, y, dimmed, onMouseEnter, onMouseLeave }: Pr
       >
         <div
           style={{
-            color: workflowPalette.edgeLabel.text,
+            color: themePalette.edgeLabel.text,
             fontSize: typography.edgeLabel.size,
             fontWeight: typography.edgeLabel.weight,
             letterSpacing: typography.edgeLabel.tracking,
@@ -59,19 +60,19 @@ export function EdgeLabel({ edge, x, y, dimmed, onMouseEnter, onMouseLeave }: Pr
             {badges.map((b, i) => {
               const slot =
                 b.key === "manual"
-                  ? workflowPalette.badge.manual
+                  ? themePalette.badge.manual
                   : b.key === "processor" || b.key === "execution"
-                    ? workflowPalette.badge.processor
+                    ? themePalette.badge.processor
                     : b.key === "criterion"
-                      ? workflowPalette.badge.criterion
-                      : workflowPalette.badge.disabled;
+                      ? themePalette.badge.criterion
+                      : themePalette.badge.disabled;
               return (
                 <span
                   key={`${b.key}-${i}`}
                   style={{
                     background: slot.fill,
                     border: `1px solid ${slot.border}`,
-                    color: workflowPalette.badge.text,
+                    color: themePalette.badge.text,
                     fontSize: typography.badge.size,
                     fontWeight: typography.badge.weight,
                     letterSpacing: typography.badge.tracking,

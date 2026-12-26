@@ -5,10 +5,12 @@ import {
   type Selection,
   type StateOverlay,
   type StateOverlays,
+  type WorkflowThemeBase,
 } from "@cyoda/workflow-react";
 import type { WorkflowEditorDocument } from "@cyoda/workflow-core";
 import { DocumentStats, FixtureSelector, JsonBlock, PageIntro } from "../components/DemoUi.js";
 import { fixtureBySlug, fixturesFor } from "../examples/fixtureCatalog.js";
+import { demoTheme } from "../lib/demoTheme.js";
 import { getMonacoRuntime } from "../lib/monacoRuntime.js";
 import { loadFixture, serializeDocument } from "../lib/workflowDemo.js";
 
@@ -53,6 +55,7 @@ export function EditorShowcasePage() {
   const [mode, setMode] = useState<EditorModeOption>("editor");
   const [docVersion, setDocVersion] = useState(0);
   const [jsonPlacement, setJsonPlacement] = useState<JsonPlacement>("tab");
+  const [theme, setTheme] = useState<WorkflowThemeBase>(demoTheme);
   const [showOverlays, setShowOverlays] = useState(false);
   const [selection, setSelection] = useState<Selection>(null);
   const [chrome, setChrome] = useState<ChromeOptions>({
@@ -143,6 +146,16 @@ export function EditorShowcasePage() {
               <option value="tab">graph/json tabs</option>
               <option value="split">split graph + json</option>
             </select>
+            <select
+              value={theme}
+              onChange={(event) => setTheme(event.target.value as WorkflowThemeBase)}
+              className="control-select"
+              data-testid="editor-theme-select"
+              aria-label="Theme"
+            >
+              <option value="light">light theme</option>
+              <option value="dark">dark theme</option>
+            </select>
             <button type="button" className="action-button" onClick={resetDocument}>
               Reset editor state
             </button>
@@ -199,6 +212,7 @@ export function EditorShowcasePage() {
             document={currentDocument}
             loadNotices={loaded.notices}
             mode={mode}
+            theme={theme}
             chrome={chrome}
             stateOverlays={showOverlays ? demoOverlays(currentDocument) : undefined}
             onSelectionChange={setSelection}

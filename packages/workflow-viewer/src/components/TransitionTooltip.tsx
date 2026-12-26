@@ -1,11 +1,14 @@
 import { createPortal } from "react-dom";
 import type { Annotations, Criterion, Processor, Transition } from "@cyoda/workflow-core";
-import { typography, workflowPalette } from "../theme/tokens.js";
+import { shadowColor, themeVars } from "../theme/theme.js";
+import { typography } from "../theme/tokens.js";
 
 interface Props {
   transition: Transition;
   x: number;
   y: number;
+  /** The themed root's style: a portal is outside the root. */
+  themeStyle?: React.CSSProperties;
 }
 
 /** A well-known annotation key's value, only when it's a non-empty string. */
@@ -24,40 +27,41 @@ export function AnnotationLines({ annotations }: { annotations: Annotations | un
   return (
     <>
       {name && <div style={{ fontWeight: 600, fontSize: 12 }}>{name}</div>}
-      {desc && <div style={{ fontSize: 11, color: workflowPalette.neutrals.slate500 }}>{desc}</div>}
+      {desc && <div style={{ fontSize: 11, color: themeVars.textTertiary }}>{desc}</div>}
     </>
   );
 }
 
-export function TransitionTooltip({ transition, x, y }: Props) {
+export function TransitionTooltip({ transition, x, y, themeStyle }: Props) {
   return createPortal(
     <div
       style={{
+        ...themeStyle,
         position: "fixed",
         left: x + 12,
         top: y + 12,
         zIndex: 100,
-        background: workflowPalette.neutrals.white,
-        border: `1px solid ${workflowPalette.neutrals.slate200}`,
+        background: themeVars.raised,
+        border: `1px solid ${themeVars.divider}`,
         borderRadius: 6,
-        boxShadow: "0 4px 12px rgba(15,23,42,0.12)",
+        boxShadow: `0 4px 12px ${shadowColor(0.12)}`,
         padding: "10px 12px",
         maxWidth: 480,
         overflowWrap: "break-word",
         fontFamily: typography.fontFamily,
         fontSize: 12,
-        color: workflowPalette.neutrals.slate900,
+        color: themeVars.text,
         pointerEvents: "none",
       }}
     >
-      <div style={{ fontWeight: 700, fontSize: 11, letterSpacing: "0.06em", marginBottom: 8, color: workflowPalette.neutrals.slate500, textTransform: "uppercase" }}>
+      <div style={{ fontWeight: 700, fontSize: 11, letterSpacing: "0.06em", marginBottom: 8, color: themeVars.textTertiary, textTransform: "uppercase" }}>
         {transition.name}
       </div>
       <AnnotationLines annotations={transition.annotations} />
 
       {(transition.criterion || transition.criterionAnnotations) && (
         <section style={{ marginBottom: transition.processors?.length ? 8 : 0 }}>
-          <div style={{ fontWeight: 600, fontSize: 10, letterSpacing: "0.05em", color: workflowPalette.neutrals.slate500, textTransform: "uppercase", marginBottom: 4 }}>
+          <div style={{ fontWeight: 600, fontSize: 10, letterSpacing: "0.05em", color: themeVars.textTertiary, textTransform: "uppercase", marginBottom: 4 }}>
             Criterion
           </div>
           <AnnotationLines annotations={transition.criterionAnnotations} />
@@ -67,7 +71,7 @@ export function TransitionTooltip({ transition, x, y }: Props) {
 
       {!!transition.processors?.length && (
         <section>
-          <div style={{ fontWeight: 600, fontSize: 10, letterSpacing: "0.05em", color: workflowPalette.neutrals.slate500, textTransform: "uppercase", marginBottom: 4 }}>
+          <div style={{ fontWeight: 600, fontSize: 10, letterSpacing: "0.05em", color: themeVars.textTertiary, textTransform: "uppercase", marginBottom: 4 }}>
             Processors
           </div>
           {transition.processors.map((p, i) => (
@@ -77,7 +81,7 @@ export function TransitionTooltip({ transition, x, y }: Props) {
       )}
 
       {!transition.criterion && !transition.criterionAnnotations && !transition.processors?.length && (
-        <div style={{ color: workflowPalette.neutrals.slate500, fontStyle: "italic" }}>No criterion or processors</div>
+        <div style={{ color: themeVars.textTertiary, fontStyle: "italic" }}>No criterion or processors</div>
       )}
     </div>,
     document.body,
@@ -94,7 +98,7 @@ function CriterionView({ criterion, depth = 0 }: { criterion: Criterion; depth?:
         <Chip color="blue">{criterion.operation}</Chip>
         <code style={{ fontSize: 11, marginLeft: 4 }}>{criterion.jsonPath}</code>
         {criterion.value !== undefined && (
-          <span style={{ marginLeft: 4, color: workflowPalette.neutrals.slate500 }}>= {JSON.stringify(criterion.value)}</span>
+          <span style={{ marginLeft: 4, color: themeVars.textTertiary }}>= {JSON.stringify(criterion.value)}</span>
         )}
       </div>
     );
@@ -105,7 +109,7 @@ function CriterionView({ criterion, depth = 0 }: { criterion: Criterion; depth?:
         <Chip color="purple">{criterion.field}</Chip>
         <Chip color="blue" style={{ marginLeft: 4 }}>{criterion.operation}</Chip>
         {criterion.value !== undefined && (
-          <span style={{ marginLeft: 4, color: workflowPalette.neutrals.slate500 }}>{JSON.stringify(criterion.value)}</span>
+          <span style={{ marginLeft: 4, color: themeVars.textTertiary }}>{JSON.stringify(criterion.value)}</span>
         )}
       </div>
     );
@@ -170,11 +174,11 @@ function ProcessorView({ processor }: { processor: Processor }) {
 
 function Chip({ children, color, style }: { children: React.ReactNode; color: "blue" | "green" | "orange" | "purple" | "slate"; style?: React.CSSProperties }) {
   const colors: Record<string, { bg: string; text: string }> = {
-    blue:   { bg: "#EFF6FF", text: "#1D4ED8" },
-    green:  { bg: "#F0FDF4", text: "#15803D" },
-    orange: { bg: "#FFF7ED", text: "#C2410C" },
-    purple: { bg: "#FAF5FF", text: "#7E22CE" },
-    slate:  { bg: "#F1F5F9", text: "#475569" },
+    blue:   { bg: themeVars.infoBg, text: themeVars.info },
+    green:  { bg: themeVars.chipGreenBg, text: themeVars.chipGreenText },
+    orange: { bg: themeVars.cautionBg, text: themeVars.chipOrangeText },
+    purple: { bg: themeVars.chipPurpleBg, text: themeVars.chipPurpleText },
+    slate:  { bg: themeVars.hover, text: themeVars.textMuted },
   };
   const entry = colors[color] ?? colors["slate"]!;
   const { bg, text } = entry;

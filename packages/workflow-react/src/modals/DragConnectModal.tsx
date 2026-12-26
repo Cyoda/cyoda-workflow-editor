@@ -94,7 +94,7 @@ const errorMsg = {
 };
 const ghostBtn = {
   padding: "6px 12px",
-  background: "white",
+  background: colors.surface,
   border: `1px solid ${colors.border}`,
   borderRadius: radii.sm,
   fontSize: 13,
@@ -102,7 +102,7 @@ const ghostBtn = {
 };
 const primaryBtn = {
   ...ghostBtn,
-  background: colors.primary,
-  color: "white",
-  borderColor: colors.primary,
+  background: colors.accent,
+  color: colors.onAccent,
+  borderColor: colors.accent,
 };

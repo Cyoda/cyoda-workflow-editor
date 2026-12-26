@@ -51,7 +51,8 @@ describe("inside a dark host", () => {
         onCancel={noop}
       />,
     );
-    expectOwnColours(screen.getByRole("dialog"));
+    // The dialog inherits from its backdrop, which is the themed root.
+    expectOwnColours(screen.getByTestId("modal-backdrop"));
     render(<ConflictBanner onReload={noop} onForceOverwrite={noop} />);
     expectOwnColours(screen.getByTestId("conflict-banner"));
     render(<VersionBadge version="v0.8" supportedVersions={["0.7", "0.8"]} />);
@@ -66,7 +67,7 @@ describe("inside a dark host", () => {
       </div>,
     );
     const probe = window.document.createElement("i");
-    probe.style.color = colors.textPrimary;
+    probe.style.color = colors.text;
     expect(screen.getByTestId("field").style.color).toBe(probe.style.color);
   });
 });

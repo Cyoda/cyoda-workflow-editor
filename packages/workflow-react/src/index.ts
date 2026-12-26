@@ -12,6 +12,11 @@ export type {
   WorkflowJsonModelLike,
   WorkflowJsonMonacoRuntime,
 } from "./components/WorkflowJsonEditor.js";
+export type {
+  WorkflowTheme,
+  WorkflowThemeBase,
+  WorkflowThemeColors,
+} from "@cyoda/workflow-viewer/theme";
 export type { LayoutOptions, LayoutPreset, PinnedNode } from "@cyoda/workflow-layout";
 export type { EditorMode, Selection } from "./state/types.js";
 export type { StateOverlay, StateOverlays } from "./components/StateOverlaysContext.js";

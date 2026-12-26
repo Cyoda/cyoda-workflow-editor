@@ -18,6 +18,9 @@ import type {
 import { useMessages } from "../i18n/context.js";
 import type { Selection } from "../state/types.js";
 import { installMonacoCancellationFilter } from "./monacoDisposal.js";
+import { useTheme } from "../style/theme.js";
+import { defineMonacoTheme, useMonacoTheme } from "./monacoTheme.js";
+import { colors } from "../style/tokens.js";
 export type {
   MonacoUriLike,
   WorkflowJsonModelLike,
@@ -88,6 +91,8 @@ export function WorkflowJsonEditor({
   const modelUri = config?.modelUri;
   const editorOptions = config?.editorOptions;
   const debounceMs = config?.debounceMs;
+  const { theme } = useTheme();
+  useMonacoTheme(monaco, theme, editorOptions?.["theme"]);
 
   useEffect(() => {
     if (!monaco || !containerRef.current || editorRef.current) return;
@@ -103,7 +108,7 @@ export function WorkflowJsonEditor({
       fontSize: 13,
       tabSize: 2,
       scrollBeyondLastLine: false,
-      theme: "vs",
+      theme: defineMonacoTheme(monaco, theme),
       ...editorOptions,
       readOnly: readOnlyRef.current,
     });
@@ -189,10 +194,10 @@ export function WorkflowJsonEditor({
           alignItems: "center",
           justifyContent: "center",
           padding: 24,
-          color: "#475569",
+          color: colors.textMuted,
           fontSize: 14,
           textAlign: "center",
-          background: "#F8FAFC",
+          background: colors.surfaceMuted,
         }}
       >
         <UnavailableMessage />
@@ -207,14 +212,14 @@ export function WorkflowJsonEditor({
         height: "100%",
         display: "flex",
         flexDirection: "column",
-        background: "white",
+        background: colors.surface,
         minHeight: 0,
       }}
     >
       <JsonStatusBanner status={status} />
       <div
         ref={containerRef}
-        style={{ flex: 1, minHeight: 0, minWidth: 0, borderTop: "1px solid #E2E8F0" }}
+        style={{ flex: 1, minHeight: 0, minWidth: 0, borderTop: `1px solid ${colors.divider}` }}
       />
     </div>
   );
@@ -237,8 +242,8 @@ function JsonStatusBanner({ status }: { status: JsonEditStatus }) {
 
   const tone =
     status.status === "semantic-errors"
-      ? { border: "#FCD34D", bg: "#FFFBEB", text: "#92400E" }
-      : { border: "#FCA5A5", bg: "#FEF2F2", text: "#991B1B" };
+      ? { border: colors.warningBorder, bg: colors.warningBg, text: colors.warningTextStrong }
+      : { border: colors.dangerBorder, bg: colors.dangerBg, text: colors.dangerTextStrong };
   const body =
     status.status === "semantic-errors"
       ? messages.editorView.semanticErrors

@@ -138,6 +138,6 @@ function CompactJson({ criterion }: { criterion: Criterion }) {
 
 const cardStyle: React.CSSProperties = { display: "flex", flexDirection: "column", gap: 8, padding: 10, border: `1px solid ${colors.border}`, borderRadius: radii.md, background: colors.surface };
 const summaryTextStyle: React.CSSProperties = { margin: 0, fontSize: 12, color: colors.textSecondary, lineHeight: 1.45 };
-const warnStyle: React.CSSProperties = { margin: 0, padding: "6px 8px", background: colors.warningBg, border: `1px solid ${colors.warningBorder}`, borderRadius: radii.sm, color: colors.warning, fontSize: 11 };
+const warnStyle: React.CSSProperties = { margin: 0, padding: "6px 8px", background: colors.warningBg, border: `1px solid ${colors.warningBorder}`, borderRadius: radii.sm, color: colors.warningText, fontSize: 11 };
 const errorStyle: React.CSSProperties = { color: colors.danger, fontSize: 11 };
-const warnLineStyle: React.CSSProperties = { color: colors.warning, fontSize: 11 };
+const warnLineStyle: React.CSSProperties = { color: colors.warningText, fontSize: 11 };

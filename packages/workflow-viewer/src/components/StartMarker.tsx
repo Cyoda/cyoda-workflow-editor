@@ -1,4 +1,4 @@
-import { workflowPalette } from "../theme/tokens.js";
+import { themePalette } from "../theme/theme.js";
 import type { NodePosition } from "../layout.js";
 
 interface Props {
@@ -20,8 +20,8 @@ export function StartMarker({ position }: Props) {
         cx={cx}
         cy={cy}
         r={r}
-        fill={workflowPalette.node.initial.border}
-        stroke={workflowPalette.node.initial.meta}
+        fill={themePalette.node.initial.border}
+        stroke={themePalette.node.initial.meta}
         strokeWidth={1.5}
       />
     </g>

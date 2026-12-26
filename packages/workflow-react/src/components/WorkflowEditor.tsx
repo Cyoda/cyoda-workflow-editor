@@ -1,3 +1,4 @@
+import { shadowColor } from "@cyoda/workflow-viewer/theme";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Connection, Edge } from "reactflow";
 import {
@@ -29,7 +30,6 @@ import {
   mergeMessages,
   type PartialMessages,
 } from "../i18n/context.js";
-import { lightSurface } from "../style/tokens.js";
 import { useEditorStore } from "../state/store.js";
 import { deriveFromDocument } from "../state/derive.js";
 import { isDefinitionLocked, isLayoutEditable, type EditorMode, type Selection } from "../state/types.js";
@@ -61,6 +61,9 @@ import {
   type WorkflowJsonEditorConfig,
 } from "./WorkflowJsonEditor.js";
 import { LoadNoticesBanner } from "./LoadNoticesBanner.js";
+import type { WorkflowTheme } from "@cyoda/workflow-viewer/theme";
+import { ThemeProvider, themeRootProps, ThemeRules, useTheme } from "../style/theme.js";
+import { colors } from "../style/tokens.js";
 
 /** Controls which chrome elements the editor shell renders. All fields default to `true`. */
 export interface ChromeOptions {
@@ -77,6 +80,11 @@ export interface ChromeOptions {
 }
 
 export interface WorkflowEditorProps {
+  /**
+   * A built-in theme, or one with some colours replaced. Default: `"light"`.
+   * May change after mount: layout, viewport and selection are kept.
+   */
+  theme?: WorkflowTheme;
   document: WorkflowEditorDocument;
   mode?: EditorMode;
   surface?: WorkflowEditorSurface;
@@ -244,7 +252,15 @@ function defaultNewWorkflow(existing: string[], cyodaVersion: CyodaSchemaVersion
 }
 
 /** Top-level editor shell — spec §14. Provides viewer/playground/editor modes. */
-export function WorkflowEditor({
+export function WorkflowEditor({ theme = "light", ...props }: WorkflowEditorProps) {
+  return (
+    <ThemeProvider theme={theme}>
+      <EditorShell {...props} />
+    </ThemeProvider>
+  );
+}
+
+function EditorShell({
   document: initialDocument,
   mode = "editor",
   surface = "dev-console",
@@ -270,7 +286,8 @@ export function WorkflowEditor({
   onJsonStatusChange,
   developerMode = false,
   loadNotices,
-}: WorkflowEditorProps) {
+}: Omit<WorkflowEditorProps, "theme">) {
+  const { rootStyle } = useTheme();
   const mergedMessages = useMemo(() => mergeMessages(messages), [messages]);
   const editorConfig = useMemo(() => ({ developerMode }), [developerMode]);
 
@@ -1131,11 +1148,11 @@ export function WorkflowEditor({
             maxWidth: 360,
             padding: "8px 10px",
             borderRadius: 6,
-            border: "1px solid #FCA5A5",
-            background: "#FEF2F2",
-            color: "#991B1B",
+            border: `1px solid ${colors.dangerBorder}`,
+            background: colors.dangerBg,
+            color: colors.dangerTextStrong,
             fontSize: 12,
-            boxShadow: "0 2px 8px rgba(15,23,42,0.12)",
+            boxShadow: `0 2px 8px ${shadowColor(0.12)}`,
           }}
         >
           {reconnectError}
@@ -1190,20 +1207,21 @@ export function WorkflowEditor({
   ) : null;
 
   return (
-    <CriterionMonacoProvider value={jsonEditor?.monaco ?? null}>
+    <CriterionMonacoProvider value={jsonEditor}>
     <I18nContext.Provider value={mergedMessages}>
      <EditorConfigContext.Provider value={editorConfig}>
       <div
+        {...themeRootProps}
         ref={editorContainerRef}
         style={{
+          ...rootStyle,
           height: "100%",
           display: "flex",
           flexDirection: "column",
           fontFamily:
             '-apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif',
           outline: "none",
-          background: "white",
-          ...lightSurface,
+          background: colors.canvas,
           ...(layout === "fullWidth" ? { width: "100%", minHeight: 0 } : null),
           ...(isFullscreen ? { position: "fixed", inset: 0, zIndex: 9999, height: "100vh", width: "100vw" } : null),
         }}
@@ -1214,6 +1232,7 @@ export function WorkflowEditor({
         onKeyDown={handleKeyDown}
         tabIndex={-1}
       >
+        <ThemeRules />
         <LoadNoticesBanner
           notices={loadNoticesDismissed ? [] : (loadNotices ?? [])}
           onDismiss={() => setLoadNoticesDismissed(true)}
@@ -1257,8 +1276,8 @@ export function WorkflowEditor({
                   gap: 8,
                   padding: "0 12px",
                   height: 36,
-                  borderBottom: "1px solid #E2E8F0",
-                  background: "white",
+                  borderBottom: `1px solid ${colors.divider}`,
+                  background: colors.surface,
                 }}
                 data-testid="workflow-editor-surface-tabs"
               >
@@ -1290,9 +1309,9 @@ export function WorkflowEditor({
                       alignItems: "center",
                       gap: 5,
                       padding: "4px 10px",
-                      background: "white",
-                      color: "#2563EB",
-                      border: "1px solid #2563EB",
+                      background: colors.surface,
+                      color: colors.accent,
+                      border: `1px solid ${colors.accent}`,
                       borderRadius: 5,
                       fontSize: 13,
                       fontWeight: 500,
@@ -1319,7 +1338,7 @@ export function WorkflowEditor({
                 data-testid="workflow-editor-split-view"
               >
                 {graphPane}
-                <div style={{ borderLeft: "1px solid #E2E8F0", minWidth: 0 }}>{jsonPane}</div>
+                <div style={{ borderLeft: `1px solid ${colors.divider}`, minWidth: 0 }}>{jsonPane}</div>
               </div>
             ) : (
               <div
@@ -1664,9 +1683,9 @@ function SurfaceTab({
       style={{
         padding: "4px 10px",
         borderRadius: 999,
-        border: `1px solid ${active ? "#0F172A" : "#CBD5E1"}`,
-        background: active ? "#0F172A" : "white",
-        color: active ? "white" : "#0F172A",
+        border: `1px solid ${active ? colors.selection : colors.border}`,
+        background: active ? colors.pill : colors.surface,
+        color: active ? colors.onPill : colors.text,
         fontSize: 13,
         fontWeight: 600,
         cursor: "pointer",

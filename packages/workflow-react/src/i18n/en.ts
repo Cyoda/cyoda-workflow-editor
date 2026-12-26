@@ -51,6 +51,8 @@ export const defaultMessages = {
   },
   canvas: {
     markedState: "Marked",
+    stateErrors: "Has errors",
+    stateWarnings: "Has warnings",
     /** Accessible name of a transition on the canvas. */
     transitionName: "Transition {name}, from {from} to {to}",
   },

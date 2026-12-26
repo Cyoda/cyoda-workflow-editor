@@ -1,6 +1,8 @@
 import type { Criterion, Processor, Transition } from "@cyoda/workflow-core";
 import { AnnotationLines } from "@cyoda/workflow-viewer";
-import { typography, workflowPalette } from "@cyoda/workflow-viewer/theme";
+import { typography, shadowColor } from "@cyoda/workflow-viewer/theme";
+import { useTheme } from "../style/theme.js";
+import { colors } from "../style/tokens.js";
 
 interface Props {
   transition: Transition;
@@ -9,27 +11,29 @@ interface Props {
 }
 
 export function TransitionTooltip({ transition, x, y }: Props) {
+  const { rootStyle } = useTheme();
   return (
     <div
       style={{
+        ...rootStyle,
         position: "fixed",
         left: x + 14,
         top: y + 14,
         zIndex: 9999,
-        background: workflowPalette.neutrals.white,
-        border: `1px solid ${workflowPalette.neutrals.slate200}`,
+        background: colors.raised,
+        border: `1px solid ${colors.divider}`,
         borderRadius: 6,
-        boxShadow: "0 4px 12px rgba(15,23,42,0.12)",
+        boxShadow: `0 4px 12px ${shadowColor(0.12)}`,
         padding: "10px 12px",
         maxWidth: 480,
         overflowWrap: "break-word",
         fontFamily: typography.fontFamily,
         fontSize: 12,
-        color: workflowPalette.neutrals.slate900,
+        color: colors.text,
         pointerEvents: "none",
       }}
     >
-      <div style={{ fontWeight: 700, fontSize: 11, letterSpacing: "0.06em", marginBottom: 8, color: workflowPalette.neutrals.slate500, textTransform: "uppercase" }}>
+      <div style={{ fontWeight: 700, fontSize: 11, letterSpacing: "0.06em", marginBottom: 8, color: colors.textTertiary, textTransform: "uppercase" }}>
         {transition.name}
       </div>
       <AnnotationLines annotations={transition.annotations} />
@@ -50,7 +54,7 @@ export function TransitionTooltip({ transition, x, y }: Props) {
       )}
 
       {!transition.criterion && !transition.criterionAnnotations && !transition.processors?.length && (
-        <div style={{ color: workflowPalette.neutrals.slate500, fontStyle: "italic" }}>No criterion or processors</div>
+        <div style={{ color: colors.textTertiary, fontStyle: "italic" }}>No criterion or processors</div>
       )}
     </div>
   );
@@ -58,7 +62,7 @@ export function TransitionTooltip({ transition, x, y }: Props) {
 
 function Label({ children }: { children: React.ReactNode }) {
   return (
-    <div style={{ fontWeight: 600, fontSize: 10, letterSpacing: "0.05em", color: workflowPalette.neutrals.slate500, textTransform: "uppercase", marginBottom: 4 }}>
+    <div style={{ fontWeight: 600, fontSize: 10, letterSpacing: "0.05em", color: colors.textTertiary, textTransform: "uppercase", marginBottom: 4 }}>
       {children}
     </div>
   );
@@ -72,14 +76,14 @@ function CriterionView({ criterion, depth = 0 }: { criterion: Criterion; depth?:
     <div style={{ ...s, overflowWrap: "break-word" }}>
       <Chip color="blue">{criterion.operation}</Chip>
       <code style={{ fontSize: 11, marginLeft: 4 }}>{criterion.jsonPath}</code>
-      {criterion.value !== undefined && <span style={{ marginLeft: 4, color: workflowPalette.neutrals.slate500 }}>= {JSON.stringify(criterion.value)}</span>}
+      {criterion.value !== undefined && <span style={{ marginLeft: 4, color: colors.textTertiary }}>= {JSON.stringify(criterion.value)}</span>}
     </div>
   );
   if (criterion.type === "lifecycle") return (
     <div style={s}>
       <Chip color="purple">{criterion.field}</Chip>
       <Chip color="blue" style={{ marginLeft: 4 }}>{criterion.operation}</Chip>
-      {criterion.value !== undefined && <span style={{ marginLeft: 4, color: workflowPalette.neutrals.slate500 }}>{JSON.stringify(criterion.value)}</span>}
+      {criterion.value !== undefined && <span style={{ marginLeft: 4, color: colors.textTertiary }}>{JSON.stringify(criterion.value)}</span>}
     </div>
   );
   if (criterion.type === "function") return (
@@ -130,11 +134,11 @@ function ProcessorView({ processor }: { processor: Processor }) {
 
 function Chip({ children, color, style }: { children: React.ReactNode; color: "blue" | "green" | "orange" | "purple" | "slate"; style?: React.CSSProperties }) {
   const palette: Record<string, { bg: string; text: string }> = {
-    blue:   { bg: "#EFF6FF", text: "#1D4ED8" },
-    green:  { bg: "#F0FDF4", text: "#15803D" },
-    orange: { bg: "#FFF7ED", text: "#C2410C" },
-    purple: { bg: "#FAF5FF", text: "#7E22CE" },
-    slate:  { bg: "#F1F5F9", text: "#475569" },
+    blue:   { bg: colors.infoBg, text: colors.info },
+    green:  { bg: colors.chipGreenBg, text: colors.chipGreenText },
+    orange: { bg: colors.cautionBg, text: colors.chipOrangeText },
+    purple: { bg: colors.chipPurpleBg, text: colors.chipPurpleText },
+    slate:  { bg: colors.hover, text: colors.textMuted },
   };
   const { bg, text } = palette[color] ?? palette["slate"]!;
   return (
