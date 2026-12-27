@@ -11,6 +11,9 @@ import {
   typography,
   themePalette, shadowColor } from "@cyoda/workflow-viewer/theme";
 import { colors } from "../style/tokens.js";
+import type { Annotations } from "@cyoda/workflow-core";
+import { hasStateTooltip, StateTooltip } from "@cyoda/workflow-viewer";
+import { useTheme } from "../style/theme.js";
 
 function StateRoleIcon({ label, color }: { label: string; color: string }): ReactNode {
   const common = {
@@ -124,6 +127,8 @@ export interface RfStateNodeData {
   hasWarning: boolean;
   /** Computed by the layout engine. When absent the token defaults are used. */
   size?: { width: number; height: number };
+  /** The state's annotations: the source of its hover tooltip. */
+  annotations?: Annotations;
 }
 
 /**
@@ -147,6 +152,8 @@ function RfStateNodeImpl({ data, selected, id }: NodeProps<RfStateNodeData>) {
   const height = size?.height ?? geometry.node.height;
   const category = roleCategoryLabel(node);
   const [showAnchors, setShowAnchors] = useState(false);
+  const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
+  const { rootStyle } = useTheme();
 
   const issue = hasError ? "error" : hasWarning ? "warning" : null;
   const issueDescription = issue === "error"
@@ -194,7 +201,17 @@ function RfStateNodeImpl({ data, selected, id }: NodeProps<RfStateNodeData>) {
       aria-label={accessibleName}
       data-marked={markDescription ? "" : undefined}
       onMouseEnter={() => setShowAnchors(true)}
-      onMouseLeave={() => setShowAnchors(false)}
+      // Hide on press: React Flow's drag swallows the mouse moves that follow.
+      onPointerDown={() => setPointer(null)}
+      onMouseMove={
+        hasStateTooltip(data.annotations)
+          ? (e) => setPointer(e.buttons ? null : { x: e.clientX, y: e.clientY })
+          : undefined
+      }
+      onMouseLeave={() => {
+        setShowAnchors(false);
+        setPointer(null);
+      }}
     >
       {ALL_ANCHORS.map(({ side, position, inset }) => (
         <AnchorHandle
@@ -290,6 +307,15 @@ function RfStateNodeImpl({ data, selected, id }: NodeProps<RfStateNodeData>) {
       </div>
       {markDescription && (
         <StateMark description={markDescription} testId={`rf-state-${node.stateCode}-mark`} />
+      )}
+      {pointer && (
+        <StateTooltip
+          stateCode={node.stateCode}
+          annotations={data.annotations}
+          x={pointer.x}
+          y={pointer.y}
+          themeStyle={rootStyle}
+        />
       )}
       {issue && issueDescription && (
         <IssueIcon kind={issue} description={issueDescription} testId={`rf-state-${node.stateCode}-issue`} />

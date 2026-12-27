@@ -55,6 +55,10 @@
       ]
     },
     "active": {
+      "annotations": {
+        "displayName": "Under review",
+        "description": "Waiting for a reviewer to approve the document."
+      },
       "transitions": [
         {
           "name": "to_approved",
