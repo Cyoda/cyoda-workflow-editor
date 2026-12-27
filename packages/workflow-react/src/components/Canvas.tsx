@@ -19,7 +19,7 @@ import {
   Position,
 } from "reactflow";
 import "reactflow/dist/style.css";
-import type { Transition, ValidationIssue, WorkflowEditorDocument } from "@cyoda/workflow-core";
+import type { Transition, ValidationIssue, Workflow, WorkflowEditorDocument } from "@cyoda/workflow-core";
 import type {
   GraphDocument,
   StateNode as GraphStateNode,
@@ -121,6 +121,7 @@ function toRfNodes(
   activeWorkflow: string | null,
   issuesByNode: Map<string, ValidationIssue[]>,
   selection: Selection,
+  workflows: readonly Workflow[] | undefined,
 ): Node<RfStateNodeData>[] {
   return graph.nodes
     .filter((n): n is GraphStateNode => n.kind === "state")
@@ -143,6 +144,7 @@ function toRfNodes(
           hasError,
           hasWarning,
           size,
+          annotations: workflows?.find((w) => w.name === n.workflow)?.states[n.stateCode]?.annotations,
         },
         position: pos ? { x: pos.x, y: pos.y } : { x: 0, y: 0 },
         selected,
@@ -1553,9 +1555,9 @@ function CanvasInner({
   const baseNodes = useMemo(
     () =>
       layout
-        ? toRfNodes(graph, layout, activeWorkflow, issuesByNode, selection)
+        ? toRfNodes(graph, layout, activeWorkflow, issuesByNode, selection, workflowDocument?.session.workflows)
         : [],
-    [graph, layout, activeWorkflow, issuesByNode, selection],
+    [graph, layout, activeWorkflow, issuesByNode, selection, workflowDocument],
   );
 
   useEffect(() => {

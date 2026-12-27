@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import type { Transition, WorkflowEditorDocument } from "@cyoda/workflow-core";
+import type { Annotations, Transition, WorkflowEditorDocument } from "@cyoda/workflow-core";
 import type {
   GraphDocument,
   GraphNode,
@@ -20,6 +20,7 @@ import { geometry } from "../theme/tokens.js";
 import { routeEdges, distributeLabels } from "@cyoda/workflow-layout";
 import { badgesFor } from "../theme/badges.js";
 import { TransitionTooltip } from "./TransitionTooltip.js";
+import { hasStateTooltip, StateTooltip } from "./StateTooltip.js";
 
 // Mirrors Canvas.tsx measureLabelText — uses Canvas 2D for accurate uppercase width.
 let _ctx: CanvasRenderingContext2D | null | undefined;
@@ -173,7 +174,18 @@ export function WorkflowViewer({
   // Tooltip state
   const [tooltipEdgeId, setTooltipEdgeId] = useState<string | null>(null);
   const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number } | null>(null);
+  const [stateTooltip, setStateTooltip] = useState<{ id: string; x: number; y: number } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // Only a document carries annotations; a bare graph has no state tooltips.
+  const stateAnnotations = useMemo(() => {
+    const map = new Map<string, Annotations>();
+    for (const [id, { workflow, state }] of Object.entries(document?.meta.ids.states ?? {})) {
+      const annotations = document?.session.workflows.find((w) => w.name === workflow)?.states[state]?.annotations;
+      if (annotations && hasStateTooltip(annotations)) map.set(id, annotations);
+    }
+    return map;
+  }, [document]);
 
   // Build map from edge UUID → Transition for tooltip.
   // Use edge.sourceId → stateCode (via meta.ids.states) + edge.summary.full to find the transition.
@@ -471,6 +483,8 @@ export function WorkflowViewer({
           anythingFocused,
           onSelect: handleSelect,
           onHoverEnter: handleHoverEnter,
+          onHoverMove: (id, at) =>
+            setStateTooltip(at && stateAnnotations.has(id) ? { id, ...at } : null),
           onHoverLeave: handleHoverLeave,
         }))}
       </g>
@@ -480,6 +494,15 @@ export function WorkflowViewer({
         transition={tooltipTransition}
         x={tooltipPos.x}
         y={tooltipPos.y}
+        themeStyle={rootStyle}
+      />
+    )}
+    {stateTooltip && stateById.has(stateTooltip.id) && (
+      <StateTooltip
+        stateCode={stateById.get(stateTooltip.id)!.stateCode}
+        annotations={stateAnnotations.get(stateTooltip.id)}
+        x={stateTooltip.x}
+        y={stateTooltip.y}
         themeStyle={rootStyle}
       />
     )}
@@ -529,6 +552,7 @@ interface RenderCtx {
   anythingFocused: boolean;
   onSelect: (id: string) => void;
   onHoverEnter: (id: string) => void;
+  onHoverMove: (id: string, at: { x: number; y: number } | null) => void;
   onHoverLeave: () => void;
 }
 
@@ -554,6 +578,7 @@ function renderNode(
       dimmed={isDimmed}
       onSelect={ctx.onSelect}
       onHoverEnter={ctx.onHoverEnter}
+      onHoverMove={ctx.onHoverMove}
       onHoverLeave={ctx.onHoverLeave}
     />
   );

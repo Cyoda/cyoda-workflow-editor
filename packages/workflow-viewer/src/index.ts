@@ -18,3 +18,4 @@ export type {
 export { simpleLayout } from "./layout.js";
 export type { LayoutResult, NodePosition } from "./layout.js";
 export { AnnotationLines, readAnnotationText } from "./components/TransitionTooltip.js";
+export { StateTooltip, hasStateTooltip } from "./components/StateTooltip.js";
