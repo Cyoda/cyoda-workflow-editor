@@ -1,5 +1,15 @@
 # @cyoda/workflow-viewer
 
+## 0.7.0
+
+### Minor Changes
+
+- 83933b7: Hovering a state now shows a tooltip with its `displayName` and `description`
+  annotations, as transitions already do. It works in `WorkflowEditor`, in every
+  mode, and in `WorkflowViewer` when it is given a `document`. A state without
+  either annotation has no tooltip. New `workflow-viewer` exports: `StateTooltip`
+  and `hasStateTooltip`.
+
 ## 0.6.0
 
 ### Minor Changes
