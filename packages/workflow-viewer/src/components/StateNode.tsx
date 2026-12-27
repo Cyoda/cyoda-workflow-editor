@@ -12,6 +12,8 @@ interface Props {
   dimmed: boolean;
   onSelect: (id: string) => void;
   onHoverEnter: (id: string) => void;
+  /** The pointer's position over the state, or null when it leaves. */
+  onHoverMove?: (id: string, at: { x: number; y: number } | null) => void;
   onHoverLeave: () => void;
 }
 
@@ -43,6 +45,7 @@ export function StateNodeView({
   dimmed,
   onSelect,
   onHoverEnter,
+  onHoverMove,
   onHoverLeave,
 }: Props) {
   const palette = paletteFor(node, themePalette.node);
@@ -68,7 +71,8 @@ export function StateNodeView({
       opacity={dimmed ? 0.35 : 1}
       onClick={(e) => { e.stopPropagation(); onSelect(node.id); }}
       onMouseEnter={() => onHoverEnter(node.id)}
-      onMouseLeave={onHoverLeave}
+      onMouseMove={onHoverMove && ((e) => onHoverMove(node.id, e.buttons ? null : { x: e.clientX, y: e.clientY }))}
+      onMouseLeave={() => { onHoverMove?.(node.id, null); onHoverLeave(); }}
       style={{ cursor: "pointer" }}
       data-testid={`state-node-${node.stateCode}`}
       aria-label={category ? `${category} ${node.stateCode}` : `state ${node.stateCode}`}
